@@ -1094,7 +1094,7 @@ const PROLOGUE = [
   { who: 'granny', text: '[원재료 구매]에서 동네 꽃시장에 가 볼까요? 장미를 두 단 사 봐요.', point: 'buy', until: 'boughtRose2' },
   { who: 'granny', text: '잘했어요. 손님을 더 부르고 싶으면 [마케팅]. 전단지를 한 장 붙여 볼까요?', point: 'marketing', until: 'marketing' },
   { who: 'granny', text: '손님은 광고를 본 만큼 하루 동안 나눠서 와요. 효과는 일주일 가고, 그 뒤엔 절반씩 줄어요. 광고를 안 하면 하루에 한 명도 안 올 수 있어요.' },
-  { who: 'granny', text: '마지막으로 별점. 손님 열 명을 기쁘게 하면 별 하나가 차요. 하지만 한 명이라도 그냥 돌려보내면 별 하나가 바로 빠져요.', point: 'stars' },
+  { who: 'granny', text: '마지막으로 별점. 내 가게를 열면 별이 생겨요. 손님 열 명을 기쁘게 하면 별 하나가 차고, 한 명이라도 그냥 돌려보내면 별 하나가 바로 빠져요.' },
   { chars: [], who: 'tip', text: '이제 시간이 흘러요. 손님이 오면 주문을 보고 만들어 주세요. 꽃이 모자라면 [원재료 구매]로 채워요. 손님은 오래 기다리지 않아요.' },
   { act: 'freePlay' },
   { act: 'waitTime', t: 0.78 },
@@ -2180,11 +2180,14 @@ function leftPanel() {
     const c = selCustomer();
     const can = c && C.benchMatches(s, c);
     text(c ? `${c.who}` : '주문 없음', L + 4, 116.5, 6.4, INK, { bold: true, max: LW - 36 });
-    if (c) { // 받을 돈과 이익을 한 줄에
+    if (c) { // 받을 돈과 이익을 한 줄에 (할머니 가판대는 내 가게가 아니라 돈을 보이지 않는다 — 2026-12-19 대표)
+      if (s.phase === 'prologue') text('할머니 가판대 손님', L + 4, 125.3, 6.4, QUIET, { bold: true, max: LW - 36 });
+      else {
       const pay = C.orderPay(c), cost = C.orderCost(s, c), gain = pay - cost;
       const a = C.won(pay), g = ` ${gain >= 0 ? '이익' : '손해'} ${C.won(Math.abs(gain))}`, aw = tw(a, 7, true), gw = tw(g, 6.4, true), k = Math.min(1, (LW - 8) / (aw + gw));
       text(a, L + 4, 125.3, 7, '#7a5f4a', { bold: true, max: aw * k + 0.5, fit: true });
       text(g, L + 4 + aw * k, 125.8, 6.4, gain >= 0 ? '#5f7d52' : WARN, { bold: true, max: gw * k + 0.5, fit: true });
+      }
       if (!c.story) btn(R2, 115.5, 26, 10, '거절', () => { C.turnAway(s, c.id); selId = null; say(s.phase === 'prologue' ? '주문을 거절했어요' : '주문을 거절했어요. 별 −1', 2000); }, { size: 6 });
     }
     btn(L + LW - 28, 135.5, 25, 19.5, `🎁${bagCount() ? ' ' + bagCount() : ''}`, () => { modal = { type: 'bag' }; }, { size: 6 });
@@ -2221,7 +2224,7 @@ function deliverSel() {
   const sh = shownAt[c.id]; if (sh) leaving = { look: sh.look, slot: sh.slot, t0: tNow }; delete shownAt[c.id];
   sfx('coin');
   bubble = { text: `이 꽃의 꽃말은 ${r.msg}이에요.`, until: tNow + 2600 };
-  if (r.fast) { floatUp((r.tip ? `⚡ 빠른 응대! 팁 +${C.won(r.tip).replace('₩ ', '₩')}` : '⚡ 빠른 응대!') + (r.combo >= 2 ? ` · 🔥 콤보 ${r.combo}` : ''), r.combo >= 5 ? '#a0522d' : '#8a6a1e'); comboPop = tNow; sfx('combo', r.combo); }
+  if (r.fast) { floatUp((r.tip && s.phase !== 'prologue' ? `⚡ 빠른 응대! 팁 +${C.won(r.tip).replace('₩ ', '₩')}` : '⚡ 빠른 응대!') + (r.combo >= 2 ? ` · 🔥 콤보 ${r.combo}` : ''), r.combo >= 5 ? '#a0522d' : '#8a6a1e'); comboPop = tNow; sfx('combo', r.combo); }
   else if (s.comboBroke) { floatUp(`콤보 ${s.comboBroke}에서 끊겼어요`, QUIET); s.comboBroke = 0; }
   craft = s.customers.length > 0 && craft; selId = null;
   if (!s.customers.length) craft = false;
@@ -2978,7 +2981,7 @@ function buyModal() { // 한 번의 구매 리스트(장바구니)로 여러 꽃
     img(FL_SPRITE[f] + '_32', mid - 9, y + 1, 18, 18);
     text(C.FLOWERS[f].name, mid, y + 19.8, 6.4, INK, { align: 'center', bold: true, max: bw - 3, fit: true });
     const up = s.pattern && s.pattern.flower === f ? (s.pattern.kind === 'up' ? '↑' : '↓') : '';
-    text(`${C.won(unitOf(f)).replace('₩ ', '₩')}${up}`, mid, y + 27.6, 6.4, up === '↑' ? WARN : '#7a5f4a', { align: 'center', bold: true, max: bw - 3 });
+    if (s.phase !== 'prologue') text(`${C.won(unitOf(f)).replace('₩ ', '₩')}${up}`, mid, y + 27.6, 6.4, up === '↑' ? WARN : '#7a5f4a', { align: 'center', bold: true, max: bw - 3 });
     text(`재고 ${C.stems(s, f)}`, mid, y + 35.4, 6.4, QUIET, { align: 'center', max: bw - 3 });
     rrect(x + 3, y + 46, bw - 6, 12, 3, n ? '#c98f8f' : '#ece5da');
     text(n ? `${n}단` : '0', mid, y + 52, 7, n ? '#fff' : '#b0a69c', { align: 'center', base: 'middle', bold: true });
@@ -2987,11 +2990,12 @@ function buyModal() { // 한 번의 구매 리스트(장바구니)로 여러 꽃
   const picked = list.filter(f => m.cart[f] > 0);
   const total = picked.reduce((a, f) => a + unitOf(f) * m.cart[f], 0), tb = totalB();
   // 왼쪽: 확인
-  btn(26, 104, 92, 38, sell ? [`${tb}단 팔기`, C.won(total)] : [`${tb}단 사기`, C.won(total)], () => {
+  const pro = s.phase === 'prologue'; // 할머니 가판대: 할머니 돈으로 사니 값은 보이지 않는다
+  btn(26, 104, 92, 38, sell ? [`${tb}단 팔기`, C.won(total)] : pro ? `${tb}단 사기` : [`${tb}단 사기`, C.won(total)], () => {
     const cart = Object.assign({}, m.cart);
     const r = sell ? C.sellMany(s, cart) : C.buyMany(s, m.src, cart);
     if (!r.ok) return say(r.why);
-    say(sell ? `${C.won(r.pay)}을 받았어요` : `${tb}단(${C.won(r.cost)})을 샀어요`); m.cart = {};
+    say(sell ? `${C.won(r.pay)}을 받았어요` : pro ? `${tb}단을 샀어요` : `${tb}단(${C.won(r.cost)})을 샀어요`); m.cart = {};
     save();
   }, { primary: true, bold: true, size: 7.4, disabled: !tb, why: '수량을 먼저 골라요', id: 'buy_ok' });
   // 가운데: 담은 목록
@@ -3002,7 +3006,7 @@ function buyModal() { // 한 번의 구매 리스트(장바구니)로 여러 꽃
     const seoul = picked.reduce((a, f) => a + C.bunchPrice(s, f, (C.SOURCES.market || { mult: 1 }).mult) * m.cart[f], 0), off = seoul - total;
     if (off > 0) { const nx = 124 + tw(`${tb * C.STEMS_PER_BUNCH}송이`, 6.4, true) + 4; text(`서울보다 ${C.won(off)} 싸요`, nx, 121, 6.4, '#5f7d52', { bold: true, max: 240 - nx }); }
   }
-  if (!sell && total > s.money) text(`${C.won(total - s.money)} 모자라요`, 124, 128.5, 6.4, WARN, { bold: true, max: 116 });
+  if (!sell && !pro && total > s.money) text(`${C.won(total - s.money)} 모자라요`, 124, 128.5, 6.4, WARN, { bold: true, max: 116 });
   btn(124, 132, 34, 11, '비우기', () => { m.cart = {}; }, { size: 6 });
   // 오른쪽: 고른 꽃의 큰 −/+
   text(`${C.FLOWERS[m.sel].name} ${m.cart[m.sel] || 0}단`, 270, 103, 6.4, INK, { align: 'center', bold: true, max: 52, fit: true });
@@ -3151,10 +3155,11 @@ function marketingModal() {
     text(ic, x + 12, y + 8, 12, INK);
     text(M.name, x + 28, y + 8, 7, INK, { bold: true });
     const gift = k === 'flyer' && s.money < M.cost && C.waitingFor(s) === 'marketing';
-    text(gift ? '이번엔 할머니가 내 줘요' : C.won(M.cost), x + 28, y + 18, 6, gift ? '#5f7d52' : '#7a5f4a', { bold: true, max: w - 32 });
+    const pro = s.phase === 'prologue';
+    text(gift ? '이번엔 할머니가 내 줘요' : pro ? '할머니 돈으로 해요' : C.won(M.cost), x + 28, y + 18, 6, gift ? '#5f7d52' : '#7a5f4a', { bold: true, max: w - 32 });
     const sm = C.starMult(s, k);
     text(`주 손님 약 +${(M.people * sm * C.CUSTOMER_SCALE).toFixed(1)}명 · 큰 주문 ↑`, x + 8, y + 31, 5.4, INK, { bold: true, max: w - 12 });
-    text(`별 ${s.stars}개 → 효과 ×${sm.toFixed(2).replace(/0$/, '')}`, x + 8, y + 39, 5, sm >= 1 ? '#5f7d52' : WARN, { bold: true });
+    if (!pro) text(`별 ${s.stars}개 → 효과 ×${sm.toFixed(2).replace(/0$/, '')}`, x + 8, y + 39, 5, sm >= 1 ? '#5f7d52' : WARN, { bold: true });
     text(k === 'sns' ? '별점 민감 · 별 줄면 일찍 끝나요' : '동네 손님 위주 · 별점 영향 작음', x + 8, y + 46.5, 5.2, QUIET, { max: w - 12 });
     btn(x + 8, y + 54, w - 16, 12, `${M.name} 하기`, () => { const r = C.market(s, k); if (!r.ok) return say(r.why); say(r.free ? '돈이 모자라 할머니가 전단지 값을 내 주셨어요' : r.stacked ? '이번 주 광고와 겹쳐 효과가 절반이에요' : `${M.name}을(를) 했어요`); modal = null; save(); }, { size: 5.6, primary: true });
   });

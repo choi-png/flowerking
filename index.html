@@ -1873,12 +1873,17 @@ function guideTarget() {
   }
   return at({ buy: 'btn_buy', marketing: 'btn_mk', loan: 'btn_loan' }[l.point]);
 }
-function drawHand(x, y, down) { // 손가락 끝이 (x, y). down이면 위에서 아래를 가리킨다
+function drawHand(x, y, down) { // 검지로 가리키는 손. 손가락 끝이 (x, y). 검지는 손 왼쪽 끝, 나머지 세 손가락은 접고 엄지는 옆에 (2026-12-19 대표 "욕하는 것 같으니 손 모양만 바꾸자")
   ctx.save(); ctx.translate(x, y); if (down) ctx.rotate(Math.PI); icC = ctx;
-  icRR(-2.1, 0, 4.2, 9, 2.1); icFS('#f7dcc8', 0.7);                 // 검지
-  icRR(-5.6, 6.5, 11.2, 9.5, 3.4); icFS('#f7dcc8', 0.7);            // 손바닥과 접은 손가락
-  icLine([[-2.2, 9.8], [-2.2, 12.2]], '#c9a28c', 0.5); icLine([[1.4, 9.8], [1.4, 12.2]], '#c9a28c', 0.5);
-  icRR(-6.2, 15.2, 12.4, 3.6, 1.2); icFS(IC.rose, 0.7);              // 소매
+  const skin = '#f7dcc8', crease = '#c9a28c';
+  icRR(-3.4, 8, 12.4, 9.4, 3.2); icFS(skin, 0.7);                    // 손등
+  icRR(7.0, 9.4, 2.6, 4.4, 1.3); icFS(skin, 0.7);                    // 접은 새끼
+  icRR(4.4, 8.6, 2.9, 4.8, 1.45); icFS(skin, 0.7);                   // 접은 약지
+  icRR(1.7, 8.0, 2.9, 5.0, 1.45); icFS(skin, 0.7);                   // 접은 중지
+  icRR(-1.9, 0, 3.8, 12.6, 1.9); icFS(skin, 0.7);                    // 쭉 편 검지
+  icLine([[-1.0, 4.2], [1.0, 4.2]], crease, 0.45);                   // 검지 마디
+  icEll(-3.3, 13.2, 1.9, 3.4, -0.55); icFS(skin, 0.7);               // 엄지
+  icRR(-4, 16.6, 13.6, 3.6, 1.2); icFS(IC.rose, 0.7);                // 소매
   ctx.restore();
 }
 function pointerAt() {
@@ -1900,7 +1905,7 @@ function pointerAt() {
   const hx = x + w * 0.6, hy = y + h * 0.55;
   if (ph > 0.15 && ph < 0.75) { const k = (ph - 0.15) / 0.6; ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, 2 + 9 * k, 0, Math.PI * 2); ctx.strokeStyle = `rgba(240,168,48,${0.9 * (1 - k)})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
   const off = 4 * (1 - press); // 들었다가 내려 누른다
-  ctx.save(); ctx.translate(hx + off * 0.45, hy + off); ctx.rotate(-0.45); ctx.scale(1.35, 1.35); drawHand(0, 0, false); ctx.restore();
+  ctx.save(); ctx.translate(hx + off * 0.45, hy + off); ctx.rotate(-0.35); ctx.scale(1.3, 1.3); drawHand(0, 0, false); ctx.restore();
   // 말: 버튼 바로 위 가운데 (위가 화면 끝이면 아래). 둘레는 어두워져 있어 덮여도 괜찮다
   const lab = '여기를 눌러요', lw = tw(lab, 6, true) + 8, lh = 9.5;
   const lx = Math.max(-EXT + 2, Math.min(W + EXT - lw - 2, x + w / 2 - lw / 2)); let ly = y - lh - 3.5;

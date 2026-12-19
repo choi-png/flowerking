@@ -1492,6 +1492,176 @@ function rrect(x, y, w, h, r, fill, stroke, lw, fixed) {
 }
 // 휴대폰에서 얇아 보이지 않게: 보통 글자 600, 굵은 글자 800. 웹 글꼴(Noto Sans KR)이 없으면 기기 글꼴의 굵은 체를 쓴다
 function font(size, bold) { ctx.font = `${bold ? 800 : 600} ${size}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; }
+// ---------- 아이콘 ----------
+// 기기 이모지 대신 게임 그림체(갈색 선 + 파스텔 칠)로 그린 아이콘 (2026-12-19 대표: 아이폰 이모지 대신 게임에 맞게)
+// 글자 속 이모지는 text()가 이 그림으로 바꿔 그린다. 각 그림은 0~1 칸 좌표로 그린다
+const IC = { out: '#6e5a4f', rose: '#e9aaa4', roseD: '#d68e88', butter: '#f1d48e', butterD: '#e2bc66', sage: '#a7c595', sageD: '#88ab78',
+  sky: '#bfd9e4', skyD: '#9cc2d3', lav: '#c9b6e8', paper: '#fbf7ee', taupe: '#d9ccba', taupeD: '#c4b29a', coral: '#ee9f80', terra: '#dc9a78', gray: '#a59a91', wood: '#d7b48c' };
+let icC = null;
+function icFS(fill, lw) { const c = icC; if (fill) { c.fillStyle = fill; c.fill(); } c.strokeStyle = IC.out; c.lineWidth = lw || 0.075; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
+function icPoly(pts) { const c = icC; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); }
+function icRR(x, y, w, h, r) { const c = icC; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function icCirc(x, y, r) { icC.beginPath(); icC.arc(x, y, r, 0, Math.PI * 2); }
+function icEll(x, y, rx, ry, rot) { icC.beginPath(); icC.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); }
+function icLine(pts, color, lw) { const c = icC; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = color || IC.out; c.lineWidth = lw || 0.075; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+const ICONS = {
+  '🎁'() { // 선물
+    icRR(.14, .44, .72, .46, .06); icFS(IC.rose); icRR(.08, .3, .84, .18, .05); icFS(IC.roseD);
+    icC.fillStyle = IC.butter; icC.fillRect(.44, .31, .12, .58); icLine([[.44, .31], [.44, .89]]); icLine([[.56, .31], [.56, .89]]);
+    for (const k of [-1, 1]) { icEll(.5 + k * .14, .2, .14, .085, k * -0.45); icFS(IC.butter); }
+    icCirc(.5, .27, .055); icFS(IC.butterD);
+  },
+  '🗺'() { // 지도
+    icPoly([[.06, .2], [.36, .1], [.64, .2], [.94, .1], [.94, .82], [.64, .92], [.36, .82], [.06, .92]]); icFS(IC.sky);
+    icC.fillStyle = IC.sage; icEll(.26, .45, .12, .1, .3); icC.fill(); icEll(.72, .64, .13, .09, -.3); icC.fill();
+    icLine([[.36, .1], [.36, .82]]); icLine([[.64, .2], [.64, .92]]); icCirc(.55, .38, .09); icFS(IC.roseD);
+  },
+  '📖'() { // 도감
+    icPoly([[.5, .3], [.08, .2], [.08, .84], [.5, .94]]); icFS(IC.lav); icPoly([[.5, .3], [.92, .2], [.92, .84], [.5, .94]]); icFS(IC.lav);
+    icPoly([[.5, .24], [.14, .12], [.14, .76], [.5, .86]]); icFS(IC.paper); icPoly([[.5, .24], [.86, .12], [.86, .76], [.5, .86]]); icFS(IC.paper);
+    for (const k of [0, 1, 2]) { const y = .34 + k * .14; icLine([[.22, y - .02], [.42, y + .04]], IC.gray, .05); icLine([[.58, y + .04], [.78, y - .02]], IC.gray, .05); }
+  },
+  '⚡'() { icPoly([[.6, .04], [.18, .56], [.46, .56], [.36, .96], [.82, .4], [.54, .4], [.68, .04]]); icFS(IC.butter); }, // 빠른 응대
+  '🔥'() { // 콤보
+    const c = icC; c.beginPath(); c.moveTo(.5, .04); c.bezierCurveTo(.62, .3, .9, .42, .86, .66); c.bezierCurveTo(.82, .9, .62, .97, .5, .97);
+    c.bezierCurveTo(.3, .97, .12, .86, .14, .62); c.bezierCurveTo(.16, .44, .3, .4, .3, .22); c.bezierCurveTo(.4, .3, .44, .38, .44, .44);
+    c.bezierCurveTo(.5, .32, .52, .18, .5, .04); icFS(IC.coral);
+    c.beginPath(); c.moveTo(.52, .5); c.bezierCurveTo(.64, .62, .7, .72, .66, .82); c.bezierCurveTo(.62, .9, .4, .9, .36, .8); c.bezierCurveTo(.33, .7, .44, .64, .52, .5);
+    c.fillStyle = IC.butter; c.fill();
+  },
+  '⏩'() { icPoly([[.08, .2], [.5, .5], [.08, .8]]); icFS(IC.sage); icPoly([[.48, .2], [.9, .5], [.48, .8]]); icFS(IC.sage); }, // 가속기
+  '⚙'() { // 설정
+    const c = icC, n = 8; c.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a0 = (i - .32) * Math.PI / n, a1 = (i + .32) * Math.PI / n, r = i % 2 ? .33 : .46; c.lineTo(.5 + Math.cos(a0) * r, .5 + Math.sin(a0) * r); c.lineTo(.5 + Math.cos(a1) * r, .5 + Math.sin(a1) * r); }
+    c.closePath(); icFS(IC.taupe); icCirc(.5, .5, .14); icFS(IC.paper);
+  },
+  '🔒'() { // 잠김
+    const c = icC; c.beginPath(); c.arc(.5, .4, .2, Math.PI, 0); c.lineTo(.7, .5); c.moveTo(.3, .4); c.lineTo(.3, .5);
+    c.strokeStyle = IC.out; c.lineWidth = .2; c.lineCap = 'round'; c.stroke(); c.strokeStyle = IC.gray; c.lineWidth = .09; c.stroke();
+    icRR(.16, .46, .68, .46, .08); icFS(IC.butter); icCirc(.5, .64, .06); c.fillStyle = IC.out; c.fill(); c.fillRect(.475, .66, .05, .14);
+  },
+  '✈'() { // 비행기 (오른쪽 위로)
+    const c = icC; c.save(); c.translate(.5, .5); c.rotate(-Math.PI / 4); c.translate(-.5, -.5);
+    icPoly([[.46, .47], [.3, .1], [.4, .1], [.64, .47]]); icFS(IC.sky); icPoly([[.46, .53], [.3, .9], [.4, .9], [.64, .53]]); icFS(IC.sky);
+    icPoly([[.16, .48], [.08, .3], [.15, .3], [.26, .48]]); icFS(IC.sky); icPoly([[.16, .52], [.08, .7], [.15, .7], [.26, .52]]); icFS(IC.sky);
+    icEll(.5, .5, .42, .085); icFS(IC.paper); c.restore();
+  },
+  '✉'() { // 감사 쪽지
+    icRR(.08, .24, .84, .56, .06); icFS(IC.paper); icLine([[.1, .27], [.5, .58], [.9, .27]]);
+    const c = icC; c.beginPath(); c.moveTo(.5, .66); c.bezierCurveTo(.36, .56, .38, .46, .45, .47); c.bezierCurveTo(.48, .47, .5, .5, .5, .52);
+    c.bezierCurveTo(.5, .5, .52, .47, .55, .47); c.bezierCurveTo(.62, .46, .64, .56, .5, .66); icFS(IC.roseD, .05);
+  },
+  '🌷'() { // 동네 꽃시장
+    icLine([[.5, .55], [.5, .95]], IC.sageD, .09); const c = icC;
+    c.beginPath(); c.moveTo(.5, .9); c.quadraticCurveTo(.2, .82, .2, .58); c.quadraticCurveTo(.42, .66, .5, .9); icFS(IC.sage);
+    c.beginPath(); c.moveTo(.26, .16); c.lineTo(.38, .3); c.lineTo(.5, .1); c.lineTo(.62, .3); c.lineTo(.74, .16); c.quadraticCurveTo(.8, .5, .5, .58); c.quadraticCurveTo(.2, .5, .26, .16); icFS(IC.rose);
+  },
+  '🌿'() { // 시장에서 꽃 사기 (도쿄)
+    icLine([[.24, .92], [.5, .5], [.7, .08]], IC.sageD, .08);
+    for (const [x, y, r] of [[.36, .7, -0.9], [.6, .62, 0.5], [.48, .4, -1.1], [.7, .3, 0.6], [.58, .16, -1.2]]) { icEll(x, y, .13, .065, r); icFS(IC.sage, .06); }
+  },
+  '🍪'() { // 수제 쿠키
+    icCirc(.5, .52, .4); icFS(IC.wood); icC.fillStyle = IC.out;
+    for (const [x, y] of [[.36, .38], [.6, .34], [.66, .58], [.42, .64], [.52, .5], [.3, .56]]) { icCirc(x, y, .045); icC.fill(); }
+  },
+  '🎀'() { // 리본 포장지
+    icPoly([[.44, .52], [.3, .92], [.4, .88], [.48, .56]]); icFS(IC.roseD); icPoly([[.56, .52], [.7, .92], [.6, .88], [.52, .56]]); icFS(IC.roseD);
+    icPoly([[.5, .46], [.1, .2], [.08, .64]]); icFS(IC.rose); icPoly([[.5, .46], [.9, .2], [.92, .64]]); icFS(IC.rose);
+    icRR(.41, .36, .18, .2, .06); icFS(IC.roseD);
+  },
+  '🎵'() { // 배경음
+    icLine([[.34, .72], [.34, .2], [.78, .1], [.78, .62]], IC.out, .08); icLine([[.34, .3], [.78, .2]], IC.out, .1);
+    icEll(.25, .74, .12, .09, -.4); icFS(IC.lav); icEll(.69, .64, .12, .09, -.4); icFS(IC.lav);
+  },
+  '🏅'() { // 도감 배지
+    icPoly([[.26, .06], [.44, .06], [.56, .44], [.42, .5]]); icFS(IC.sky); icPoly([[.74, .06], [.56, .06], [.44, .44], [.58, .5]]); icFS(IC.rose);
+    icCirc(.5, .66, .26); icFS(IC.butter);
+    const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .06 : .14; p.push([.5 + Math.cos(a) * r, .67 + Math.sin(a) * r]); } icPoly(p); icFS(IC.paper, .045);
+  },
+  '🏠'() { // 내 꽃집
+    icRR(.18, .44, .64, .46, .04); icFS(IC.paper); icPoly([[.08, .48], [.5, .1], [.92, .48]]); icFS(IC.rose);
+    icRR(.42, .62, .18, .28, .03); icFS(IC.butter);
+  },
+  '🏷'() { // 작은 간판
+    icPoly([[.06, .5], [.5, .06], [.92, .08], [.94, .5], [.5, .94]]); icFS(IC.butter);
+    icCirc(.72, .28, .07); icFS(IC.paper, .05);
+  },
+  '💐'() { // 꽃다발 솜씨
+    icPoly([[.22, .48], [.78, .48], [.56, .94], [.44, .94]]); icFS(IC.paper);
+    icEll(.26, .44, .1, .06, -0.6); icFS(IC.sage, .06); icEll(.74, .44, .1, .06, 0.6); icFS(IC.sage, .06);
+    for (const [x, y, f] of [[.34, .3, IC.rose], [.66, .3, IC.lav], [.5, .2, IC.butter], [.5, .42, IC.roseD]]) { icCirc(x, y, .13); icFS(f, .06); }
+    icLine([[.36, .62], [.64, .62]], IC.roseD, .07);
+  },
+  '💡'() { // 전구 줄
+    icCirc(.5, .4, .3); icFS(IC.butter); icRR(.38, .66, .24, .22, .04); icFS(IC.gray);
+    icLine([[.38, .74], [.62, .74]], IC.out, .05); icLine([[.44, .48], [.5, .38], [.56, .48]], IC.butterD, .06);
+  },
+  '📈'() { // 시세
+    icRR(.08, .1, .84, .8, .08); icFS(IC.paper);
+    icLine([[.2, .72], [.38, .52], [.52, .6], [.78, .28]], IC.sageD, .09); icPoly([[.82, .22], [.66, .26], [.78, .38]]); icFS(IC.sageD, .05);
+  },
+  '📐'() { // 화면 크기
+    icPoly([[.1, .1], [.1, .9], [.9, .9]]); icFS(IC.butter); icPoly([[.26, .48], [.26, .74], [.52, .74]]); icFS(IC.paper, .05);
+    for (const k of [0, 1, 2, 3]) { const y = .22 + k * .16; icLine([[.1, y], [.18, y]], IC.out, .05); }
+  },
+  '📦'() { // 온라인 도매
+    icPoly([[.1, .32], [.5, .16], [.9, .32], [.5, .48]]); icFS(IC.wood); icPoly([[.1, .32], [.5, .48], [.5, .92], [.1, .76]]); icFS(IC.taupe);
+    icPoly([[.9, .32], [.5, .48], [.5, .92], [.9, .76]]); icFS(IC.taupeD); icLine([[.3, .24], [.7, .4]], IC.butterD, .08);
+  },
+  '📱'() { // 휴대폰
+    icRR(.26, .06, .48, .88, .1); icFS(IC.lav); icRR(.32, .16, .36, .6, .04); icFS(IC.paper, .05); icCirc(.5, .85, .04); icC.fillStyle = IC.out; icC.fill();
+  },
+  '🔔'() { // 효과음·알림
+    const c = icC; c.beginPath(); c.moveTo(.16, .74); c.quadraticCurveTo(.26, .66, .26, .48); c.quadraticCurveTo(.26, .16, .5, .16); c.quadraticCurveTo(.74, .16, .74, .48);
+    c.quadraticCurveTo(.74, .66, .84, .74); c.closePath(); icFS(IC.butter); icCirc(.5, .84, .08); icFS(IC.butterD, .06); icCirc(.5, .12, .05); icFS(IC.butterD, .05);
+  },
+  '🕒'() { icCirc(.5, .5, .42); icFS(IC.paper); icLine([[.5, .5], [.5, .24]], IC.out, .08); icLine([[.5, .5], [.7, .5]], IC.out, .08); icCirc(.5, .5, .04); icC.fillStyle = IC.out; icC.fill(); }, // 시간
+  '🗒'() { // 전단지
+    icRR(.16, .1, .68, .82, .06); icFS(IC.paper); icRR(.16, .1, .68, .14, .04); icFS(IC.roseD);
+    for (const k of [0, 1, 2, 3]) { const y = .38 + k * .13; icLine([[.28, y], [k === 3 ? .56 : .72, y]], IC.gray, .05); }
+  },
+  '🚚'() { // 도매상 트럭
+    icRR(.04, .22, .56, .5, .04); icFS(IC.sage); icPoly([[.6, .38], [.8, .38], [.96, .56], [.96, .72], [.6, .72]]); icFS(IC.sky);
+    icPoly([[.66, .44], [.78, .44], [.88, .56], [.66, .56]]); icFS(IC.paper, .05); for (const x of [.22, .78]) { icCirc(x, .76, .1); icFS(IC.gray, .06); }
+  },
+  '🧊'() { // 꽃 냉장고
+    icPoly([[.5, .08], [.9, .28], [.5, .48], [.1, .28]]); icFS(IC.paper); icPoly([[.1, .28], [.5, .48], [.5, .92], [.1, .72]]); icFS(IC.sky);
+    icPoly([[.9, .28], [.5, .48], [.5, .92], [.9, .72]]); icFS(IC.skyD); icLine([[.2, .44], [.32, .5]], IC.paper, .05);
+  },
+  '🧪'() { // 만능 영양제
+    const c = icC; icRR(.4, .06, .2, .1, .03); icFS(IC.wood);
+    c.beginPath(); c.moveTo(.42, .16); c.lineTo(.42, .38); c.quadraticCurveTo(.14, .5, .18, .72); c.quadraticCurveTo(.24, .94, .5, .94); c.quadraticCurveTo(.76, .94, .82, .72); c.quadraticCurveTo(.86, .5, .58, .38); c.lineTo(.58, .16); c.closePath(); icFS(IC.paper);
+    c.save(); c.clip(); c.fillStyle = IC.sage; c.fillRect(0, .6, 1, .4); c.restore(); icFS(null); icCirc(.4, .74, .04); c.fillStyle = IC.paper; c.fill();
+  },
+  '🧺'() { // 포장 작업대
+    const c = icC; c.beginPath(); c.arc(.5, .48, .3, Math.PI, 0); c.strokeStyle = IC.out; c.lineWidth = .14; c.stroke(); c.strokeStyle = IC.wood; c.lineWidth = .06; c.stroke();
+    icPoly([[.08, .46], [.92, .46], [.8, .92], [.2, .92]]); icFS(IC.wood);
+    for (const x of [.34, .5, .66]) icLine([[x, .5], [x + (x - .5) * .3, .88]], IC.taupeD, .04); icLine([[.14, .66], [.86, .66]], IC.taupeD, .04);
+  },
+  '🪑'() { // 기다림 의자
+    icRR(.2, .58, .09, .36, .03); icFS(IC.wood); icRR(.71, .58, .09, .36, .03); icFS(IC.wood);
+    icRR(.24, .06, .52, .4, .06); icFS(IC.wood); icRR(.34, .14, .1, .26, .03); icFS(IC.taupe, .05); icRR(.56, .14, .1, .26, .03); icFS(IC.taupe, .05);
+    icRR(.14, .46, .72, .14, .04); icFS(IC.wood);
+  },
+  '🪧'() { // 반짝 간판
+    icRR(.44, .5, .12, .44, .03); icFS(IC.wood); icRR(.08, .12, .84, .44, .06); icFS(IC.butter);
+    icLine([[.22, .28], [.78, .28]], IC.butterD, .06); icLine([[.3, .4], [.7, .4]], IC.butterD, .06);
+  },
+  '🪴'() { // 가게 꾸미기·화분
+    for (const [x, y, r] of [[.36, .32, -0.7], [.64, .3, 0.7], [.5, .2, 0], [.3, .5, -1.3], [.7, .48, 1.3]]) { icEll(x, y, .16, .08, r + Math.PI / 2 * (r === 0 ? 1 : 0)); icFS(IC.sage, .06); }
+    icPoly([[.22, .56], [.78, .56], [.68, .94], [.32, .94]]); icFS(IC.terra); icRR(.18, .52, .64, .1, .03); icFS(IC.terra);
+  },
+  '⛱'() { // 줄무늬 차양
+    icLine([[.5, .46], [.5, .94]], IC.out, .08); const c = icC;
+    c.beginPath(); c.moveTo(.06, .5); c.quadraticCurveTo(.1, .1, .5, .08); c.quadraticCurveTo(.9, .1, .94, .5); c.closePath(); icFS(IC.paper);
+    c.save(); c.clip(); c.fillStyle = IC.rose; for (const x of [.06, .38, .7]) { c.beginPath(); c.moveTo(.5, .08); c.lineTo(x, .5); c.lineTo(x + .18, .5); c.closePath(); c.fill(); } c.restore(); icFS(null);
+  },
+};
+ICONS['✈️'] = ICONS['✈']; ICONS['✉️'] = ICONS['✉']; ICONS['⚙️'] = ICONS['⚙'];
+// (x, y)에서 s×s 칸에 그린다
+function drawIcon(k, x, y, s) { const f = ICONS[k] || ICONS[k.replace('️', '')]; if (!f) return false; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); icC = ctx; ctx.beginPath(); f(); ctx.restore(); return true; }
+const ICON_W = 1.12; // 아이콘 한 개가 차지하는 폭 (글자 크기 배)
+const ICON_KEYS = Object.keys(ICONS).filter(k => !k.includes('️')), ICON_TEST = new RegExp('(' + ICON_KEYS.join('|') + ')', 'u'), ICON_SPLIT = new RegExp('(' + ICON_KEYS.join('|') + ')\\ufe0f?', 'gu');
 function text(str, x, y, size, color, opts) {
   opts = opts || {}; str = String(str);
   size = Math.max(size, MIN_FONT); // 작은 폰에서도 한글이 뭉개지지 않게 최소 크기 보장
@@ -1507,14 +1677,20 @@ function text(str, x, y, size, color, opts) {
   // 모든 기기에서 같게: 'alphabetic' 기준선으로 바꿔 그린다 (수치는 크롬 + Noto Sans KR에서의 'top'·'middle' 자리)
   const bl = opts.base || 'top';
   ctx.textBaseline = bl === 'top' || bl === 'middle' ? 'alphabetic' : bl;
-  ctx.fillText(str, x, bl === 'top' ? y + size * 0.88 : bl === 'middle' ? y + size * 0.38 : y);
+  const yy = bl === 'top' ? y + size * 0.88 : bl === 'middle' ? y + size * 0.38 : y;
+  if (ICON_TEST.test(str)) { // 이모지 자리에 게임 아이콘을 그린다
+    const parts = str.split(ICON_SPLIT), w = tw(str, size, opts.bold); font(size, opts.bold); ctx.fillStyle = color || INK; ctx.textAlign = 'left';
+    let cx = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+    parts.forEach((p, i) => { if (i % 2) { drawIcon(p, cx + size * (ICON_W - 1) / 2, yy - size * 0.86, size); cx += size * ICON_W; } else if (p) { ctx.fillText(p, cx, yy); cx += ctx.measureText(p).width; } });
+    ctx.textAlign = opts.align || 'left';
+  } else ctx.fillText(str, x, yy);
   if (window.__audit) {
     const w = ctx.measureText(str).width, al = opts.align || 'left', bl = opts.base || 'top';
     const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = bl === 'middle' ? y - size / 2 : y;
     const m = ctx.getTransform(); window.__audit.push({ s: str, x: x0, y: y0, w, h: size, layer: window.__layer || 0, size });
   }
 }
-function tw(str, size, bold) { font(size, bold); return ctx.measureText(str).width; }
+function tw(str, size, bold) { font(size, bold); str = String(str); if (!ICON_TEST.test(str)) return ctx.measureText(str).width; let w = 0; str.split(ICON_SPLIT).forEach((p, i) => { w += i % 2 ? size * ICON_W : ctx.measureText(p).width; }); return w; }
 // 한 덩어리로 읽는 말은 줄을 나누지 않는다: "한 명", "열 송이", "3 단", "₩ 1,000" (사이 공백을 붙는 공백으로)
 const GLUE_RE = new RegExp('(^|\\s)((?:열|스물|서른|마흔|쉰)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스무|서른|마흔|쉰|몇|여러|[0-9][0-9,.]*) (?=명|송이|단|개|번|장|일|주|달|해|시간|분|살|잔|다발|가지|군데|마리|권|벌|병|통|사람|층|칸|줄|곳|배|원|만|천|걸음|바퀴|차례|년|월)', 'g');
 function glue(str) { return String(str).replace(GLUE_RE, '$1$2\u00a0').replace(/₩ (?=[0-9])/g, '₩\u00a0'); }
@@ -1522,10 +1698,10 @@ function wrap(str, maxW, size, bold) {
   size = Math.max(size, MIN_FONT); // 실제로 그리는 크기로 재야 줄이 상자를 넘지 않는다
   font(size, bold); let out = []; let line = '';
   for (const word of glue(str).split(/([^\S\u00a0]+)/)) { // 단어 안에서는 줄을 바꾸지 않는다 (한 줄보다 긴 단어만 예외)
-    if (ctx.measureText(line + word).width <= maxW) { line += word; continue; }
+    if (tw(line + word, size, bold) <= maxW) { line += word; continue; }
     if (line.trim()) out.push(line.trim());
     line = '';
-    for (const ch of word) { if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ''; } line += ch; }
+    for (const ch of word) { if (tw(line + ch, size, bold) > maxW) { out.push(line); line = ''; } line += ch; }
   }
   if (line.trim()) out.push(line.trim());
   out = out.map(ln => ln.replace(/\u00a0/g, ' '));

@@ -1,5 +1,5 @@
 // 꽃집왕 오프라인 캐시 (버전이 바뀌면 새로 받음)
-const CACHE = 'kkotjipwang-2d-202612190942';
+const CACHE = 'kkotjipwang-2d-202612190950';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './privacy.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

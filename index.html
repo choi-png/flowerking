@@ -34,12 +34,13 @@ const STEMS_PER_BUNCH = 10;     // 한 단 = 10송이 (실제 꽃시장과 같�
 const FRESH_DAYS = 30;          // 재고 기간
 const WEEK_SECONDS = 120;                 // 일주일 = 실시간 약 2분 (1년 ≈ 1시간 44분)
 const DAY_SECONDS = WEEK_SECONDS / 7;     // 하루 ≈ 17초. 하루 마감 없이 시간이 계속 흐른다
-const PROLOGUE_DAY_SECONDS = 60;          // 할머니 가판대(튜토리얼)는 천천히
+const PROLOGUE_DAY_SECONDS = 60;
+const PROLOGUE_PATIENCE = 2;               // 할머니 가판대(튜토리얼) 손님은 두 배 오래 기다린다 (2026-12-19 대표 "튜토리얼 난이도를 더 쉽게")          // 할머니 가판대(튜토리얼)는 천천히
 const PATIENCE_SECONDS = 45;              // 손님은 실제 약 45초 기다린다 (보통 사람이 거의 놓치지 않게)
 const CUSTOMER_SCALE = 0.55;              // 사람 손 속도(한 명 4~9초)로 감당되게: 하루 약 1.5~3명 + 광고 (시뮬레이션으로 맞춤)
 function dayLen(s) { return s.phase === 'prologue' ? PROLOGUE_DAY_SECONDS : DAY_SECONDS; }
 function now(s) { return s.day + s.t; }
-function patienceDays(s) { return PATIENCE_SECONDS * (s.phase === 'shop' && hasShopItem(s, 'chair') ? CHAIR_PATIENCE : 1) / dayLen(s); }
+function patienceDays(s) { return PATIENCE_SECONDS * (s.phase === 'shop' && hasShopItem(s, 'chair') ? CHAIR_PATIENCE : s.phase === 'prologue' ? PROLOGUE_PATIENCE : 1) / dayLen(s); }
 const START_DAY = { m: 1, d: 1 };
 const TRIAL_END_DAY = 39;       // 0=1/1 → 39=2/9 (2월 9일 밤 종료)
 const SHOP_OPEN_DAY = 3;        // 1/4
@@ -1083,7 +1084,7 @@ const PROLOGUE = [
   { who: 'narr', pose: { cust: '숨기기' }, text: '꽃다발을 받은 손님이 웃었다. 그런데 갑자기 사람들이 줄을 서기 시작했다.' },
   { act: 'storyCustomer', customer: { recipe: 'tulip', size: 5, qty: 1, who: '동네 주민', story: true } },
   { act: 'storyCustomer', customer: { recipe: 'basic', size: 5, qty: 1, who: '대학생', story: true } },
-  { who: 'tip', text: '손님 두 명이 더 왔어요. 손님 머리 위 말풍선을 눌러 손님을 고르고 차례로 만들어 봐요.', point: 'orders', until: 'storyClear' },
+  { who: 'tip', text: '손님 두 명이 더 왔어요. 손님 머리 위 말풍선을 누르면 그 손님 주문이 열려요. 한 명씩 만들어 줘요.', point: 'orders', until: 'storyClear' },
   { chars: ['granny','hero'], who: 'granny', pose: { granny: '웃음' }, text: '어머, 다 팔았네요? 꽃이 아가씨를 좋아하나 봐요.' },
   { who: 'granny', text: '앞으로 이 자리에서 꽃을 팔아줄래요?' },
   { who: 'hero', text: '저는 아는 게 하나도 없는데요…' },
@@ -1091,11 +1092,11 @@ const PROLOGUE = [
   { act: 'nextDay' },
   { chars: ['granny','hero'], who: 'narr', pose: { granny: '물주기' }, text: '1월 3일. 할머니와 함께하는 둘째 날.' },
   { who: 'granny', text: '꽃은 "단"으로 사요. 한 단은 열 송이. 재고 칸 아래 막대는 시들기까지 남은 날이에요. 30일이 지나면 시들어요.', point: 'stock' },
-  { who: 'granny', text: '[원재료 구매]에서 동네 꽃시장에 가 볼까요? 장미를 두 단 사 봐요.', point: 'buy', until: 'boughtRose2' },
+  { who: 'granny', text: '꽃이 모자라면 사 오면 돼요. [원재료 구매] → [동네 꽃시장]. 장미 두 단은 내가 담아 둘게요.', point: 'buy', until: 'boughtRose2' },
   { who: 'granny', text: '잘했어요. 손님을 더 부르고 싶으면 [마케팅]. 전단지를 한 장 붙여 볼까요?', point: 'marketing', until: 'marketing' },
   { who: 'granny', text: '손님은 광고를 본 만큼 하루 동안 나눠서 와요. 효과는 일주일 가고, 그 뒤엔 절반씩 줄어요. 광고를 안 하면 하루에 한 명도 안 올 수 있어요.' },
   { who: 'granny', text: '마지막으로 별점. 내 가게를 열면 별이 생겨요. 손님 열 명을 기쁘게 하면 별 하나가 차고, 한 명이라도 그냥 돌려보내면 별 하나가 바로 빠져요.' },
-  { chars: [], who: 'tip', text: '이제 시간이 흘러요. 손님이 오면 주문을 보고 만들어 주세요. 꽃이 모자라면 [원재료 구매]로 채워요. 손님은 오래 기다리지 않아요.' },
+  { chars: [], who: 'tip', text: '이제 시간이 흘러요. 손님이 오면 [제작] → [자동 맞추기] → [건네기]. 손님 발밑 막대가 다 줄면 돌아가니 그 전에 만들어 줘요.' },
   { act: 'freePlay' },
   { act: 'waitTime', t: 0.78 },
   { act: 'storyCustomer', customer: { recipe: 'basic', size: 10, qty: 1, who: '퇴근길 직장인', story: true, quest: 'first' } },
@@ -1112,7 +1113,7 @@ const PROLOGUE = [
   { chars: ['whole','hero'], who: 'whole', pose: { whole: '상자', hero: '인사' }, text: '처음 보는 얼굴이네. 나는 도매상 박 사장. 한 달에 두 번 들러요. 장미랑 튤립은 내가 싸게 줄게.' },
   { who: 'whole', text: '전설의 꽃? …그런 꽃이 있다더라. 만난 사람은 다시 일어설 힘을 얻는다나. 멀리 방콕 시장 사람들이 더 잘 알걸.' },
   { act: 'clue' },
-  { who: 'tip', text: '도매상은 한 달에 두 번만 와요. 한 번 사면 트럭이 떠나니 필요한 만큼(50단 미만) 한 번에 사요. 팔기는 사기 전에. [원재료 구매] → "도매상"', point: 'buy', until: 'wholesaleBought' },
+  { who: 'tip', text: '도매상이 왔어요. [원재료 구매] → [도매상]. 장미·튤립·안개꽃을 알맞게 담아 뒀으니 [사기]만 누르면 돼요. 한 번 사면 트럭이 떠나요.', point: 'buy', until: 'wholesaleBought' },
   { chars: [], who: 'tip', text: '여기부터는 자유롭게 운영해요. 시간은 멈추지 않고 흘러요(일주일 ≈ 2분). [◀ 메인]에서 이번 주 미션과 메인 퀘스트를 볼 수 있어요.' },
   { act: 'done' },
 ];
@@ -1837,27 +1838,74 @@ function hud() {
   rect(206, 4.5, 36, 3.5, '#e3dccf'); rect(206, 4.5, 36 * prog, 3.5, '#c8b48a');
 }
 
-function pointerAt() {
-  // 지금 눌러야 하는 곳만 깜빡인다 (대사를 읽는 중이거나 창이 열려 있으면 표시하지 않음)
-  const l = line(); if (!l || !l.point || !waiting() || modal || s.popups.length || fakeAd || screen !== 'stall') return;
-  let r = null;
-  // 버튼 자리는 화면 폭에 따라 바뀌므로, 이번 프레임에 그린 버튼 자리를 찾아 표시한다
+// 튜토리얼 손가락 안내 (2026-12-19 대표 "튜토리얼때 버튼 알려주는 기능을 더 강화")
+// 지금 눌러야 할 곳 하나만: 둘레를 빼고 화면을 살짝 어둡게, 굵게 깜빡이는 테두리, 통통 튀는 손가락, "여기를 눌러요"
+// 창(원재료 구매·마케팅·대출)을 연 뒤에도 그 안의 버튼을 가리키고, 할 일이 끝난 창이면 [닫기]를 가리킨다
+let tipRect = null;
+function guideTarget() {
+  const l = line(); if (!l || !l.point || !waiting() || s.popups.length || fakeAd || screen !== 'stall') return null;
   const at = id => { const q = regions.find(q => q.id === id); return q ? [q.x, q.y, q.w, q.h] : null; };
-  if (l.point === 'craft' || l.point === 'orders') {
-    const c = selCustomer();
-    const bs = regions.filter(q => /^order_/.test(q.id || '')), box = bs.length ? [Math.min(...bs.map(q => q.x)), Math.min(...bs.map(q => q.y)), 0, 0] : null;
-    if (box) { box[2] = Math.max(...bs.map(q => q.x + q.w)) - box[0]; box[3] = Math.max(...bs.map(q => q.y + q.h)) - box[1]; }
-    if (!craft) r = (l.point === 'orders' && s.customers.length > 1 && box) ? box : at('btn_craft');
-    else if (c && C.benchMatches(s, c)) r = at('deliver');
-    else r = at('autofill'); // 자동 맞추기
+  const w = waiting(), close = at('modal_close');
+  if (modal) {
+    const t = modal.type;
+    if (w === 'boughtRose2' || w === 'wholesaleBought') {
+      const src = w === 'boughtRose2' ? 'market' : 'wholesale';
+      if (t === 'source') return at('src_' + src) || close;
+      if (t === 'buy' && modal.src === src && modal.mode !== 'sell') {
+        const n = Object.values(modal.cart || {}).reduce((a, b) => a + b, 0);
+        return n ? at('buy_ok') : at('card_' + (modal.sel || 'rose'));
+      }
+      return close;
+    }
+    if (w === 'marketing') return t === 'marketing' ? at('mk_flyer') : close;
+    if (w === 'borrowed') return t === 'finance' ? at('loan_borrow') : close;
+    return close;
   }
-  if (l.point === 'buy') r = at('btn_buy');
-  if (l.point === 'marketing') r = at('btn_mk');
-  if (l.point === 'loan') r = at('btn_loan');
-  if (!r) return;
-  const a = 0.5 + 0.5 * Math.sin(tNow / 180);
-  ctx.strokeStyle = `rgba(201,143,143,${0.45 + 0.5 * a})`; ctx.lineWidth = 1.6;
-  ctx.strokeRect(r[0] - 1.5, r[1] - 1.5, r[2] + 3, r[3] + 3);
+  if (l.point === 'orders') { // 손님이 여럿: 맨 앞 손님의 말풍선 하나만 가리키고, 고른 뒤엔 자동 맞추기 → 건네기 (2026-12-19 대표 "말풍선 하나만")
+    const c = s.customers.find(x => x.id === selId);
+    if (!craft || !c) { const f = s.customers[0], q = f && regions.find(q => q.cid === f.id); return q ? [q.x, q.y, q.w, q.h - 3] : null; } // 손님이 걸어 들어오는 중이면 말풍선이 뜰 때까지 기다린다
+    return C.benchMatches(s, c) ? at('deliver') : at('autofill');
+  }
+  if (l.point === 'craft') {
+    const c = selCustomer();
+    if (!craft) return at('btn_craft');
+    return c && C.benchMatches(s, c) ? at('deliver') : at('autofill');
+  }
+  return at({ buy: 'btn_buy', marketing: 'btn_mk', loan: 'btn_loan' }[l.point]);
+}
+function drawHand(x, y, down) { // 손가락 끝이 (x, y). down이면 위에서 아래를 가리킨다
+  ctx.save(); ctx.translate(x, y); if (down) ctx.rotate(Math.PI); icC = ctx;
+  icRR(-2.1, 0, 4.2, 9, 2.1); icFS('#f7dcc8', 0.7);                 // 검지
+  icRR(-5.6, 6.5, 11.2, 9.5, 3.4); icFS('#f7dcc8', 0.7);            // 손바닥과 접은 손가락
+  icLine([[-2.2, 9.8], [-2.2, 12.2]], '#c9a28c', 0.5); icLine([[1.4, 9.8], [1.4, 12.2]], '#c9a28c', 0.5);
+  icRR(-6.2, 15.2, 12.4, 3.6, 1.2); icFS(IC.rose, 0.7);              // 소매
+  ctx.restore();
+}
+function pointerAt() {
+  const r = guideTarget(); if (!r) return;
+  const [x, y, w, h] = r, a = 0.5 + 0.5 * Math.sin(tNow / 170);
+  window.__layer = (window.__layer || 0) + 1;
+  if (!modal) { // 창이 없을 때만 어둡게 (창은 이미 뒤를 어둡게 한다). 안내 글 자리는 밝게 둔다
+    ctx.save(); ctx.beginPath(); ctx.rect(-EXT, 0, W + EXT * 2, H + EXTB);
+    ctx.rect(x - 3, y - 3, w + 6, h + 6); if (tipRect) ctx.rect(...tipRect);
+    ctx.fillStyle = 'rgba(40,34,38,0.30)'; ctx.fill('evenodd'); ctx.restore();
+  }
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 4.4; ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);                 // 바깥 진한 선
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  ctx.strokeStyle = `rgba(240,168,48,${0.75 + 0.25 * a})`; ctx.lineWidth = 1.8; ctx.strokeRect(x - 2, y - 2, w + 4, h + 4); // 금색
+  ctx.restore();
+  // 손가락: 버튼 위에서 톡톡 누른다. 누를 때마다 손끝에 물결이 퍼진다
+  const ph = (tNow % 1100) / 1100, press = ph < 0.18 ? ph / 0.18 : ph < 0.36 ? 1 - (ph - 0.18) / 0.18 : 0;
+  const hx = x + w * 0.6, hy = y + h * 0.55;
+  if (ph > 0.15 && ph < 0.75) { const k = (ph - 0.15) / 0.6; ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, 2 + 9 * k, 0, Math.PI * 2); ctx.strokeStyle = `rgba(240,168,48,${0.9 * (1 - k)})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
+  const off = 4 * (1 - press); // 들었다가 내려 누른다
+  ctx.save(); ctx.translate(hx + off * 0.45, hy + off); ctx.rotate(-0.45); ctx.scale(1.35, 1.35); drawHand(0, 0, false); ctx.restore();
+  // 말: 버튼 바로 위 가운데 (위가 화면 끝이면 아래). 둘레는 어두워져 있어 덮여도 괜찮다
+  const lab = '여기를 눌러요', lw = tw(lab, 6, true) + 8, lh = 9.5;
+  const lx = Math.max(-EXT + 2, Math.min(W + EXT - lw - 2, x + w / 2 - lw / 2)); let ly = y - lh - 3.5;
+  if (ly < 14) ly = y + h + 3.5;
+  rrect(lx, ly, lw, lh, 3, 'rgba(62,54,58,0.92)'); text(lab, lx + lw / 2, ly + lh / 2, 6, '#fff', { align: 'center', base: 'middle', bold: true });
 }
 
 // ---------- 가판대/가게 화면 ----------
@@ -2085,7 +2133,7 @@ function orderBubble(c, cx, hy, maxW, i) {
   text(payS, x + w - 3.5, y + 10.8, fs, pay < C.orderCost(s, c) ? WARN : '#7a5f4a', { align: 'right', bold: true, max: pw * k + 0.5, fit: true });
   if (fast) { rrect(x + w - 6, y - 4, 9, 9, 4.5, '#fff4d6', GOLD, 0.6, true); text('⚡', x + w - 1.5, y + 0.6, 5.6, GOLD, { align: 'center', base: 'middle' }); } // 빠른 응대 구간: 모서리 배지
   if (c.mini || c.quest) { rrect(x - 3, y - 4, 9, 9, 4.5, '#c08a3e', '#a8742e', 0.5, true); text('!', x + 1.5, y + 0.6, 6.4, '#fffaf0', { align: 'center', base: 'middle', bold: true }); } // 퀘스트·부탁 손님: 왼쪽 모서리 배지
-  regions.push({ x, y, w, h: h + 3, id: 'order_' + i, fn: () => { if (selId !== c.id) { selId = c.id; clearBench(); } } });
+  regions.push({ x, y, w, h: h + 3, id: 'order_' + i, cid: c.id, fn: () => { if (selId !== c.id) { selId = c.id; clearBench(); } craft = true; } }); // 누르면 그 손님 주문으로 제작 창이 바로 열린다
 }
 // 커플 손님은 두 사람이 나란히 선다
 function drawCust(look, cx, y0, h, k, z, top, pose) {
@@ -2921,12 +2969,19 @@ function modalBox(x, y, w, h, title) {
   rect(0, 0, W, H, 'rgba(62,54,58,0.35)');
   rrect(x, y, w, h, 4, PAPER, LINE, 0.9);
   text(title, x + 8, y + 6, 7, INK, { bold: true });
-  btn(x + w - 30, y + 3.5, 26, 12, '닫기', () => { modal = null; askRestart = false; askSettings = false; privacyOpen = false; }, { size: 5 });
+  btn(x + w - 30, y + 3.5, 26, 12, '닫기', () => { modal = null; askRestart = false; askSettings = false; privacyOpen = false; }, { size: 5, id: 'modal_close' });
   regions.push({ x: 0, y: 0, w: W, h: H, fn: null }); // 뒤쪽 클릭 막기 (모달 내용이 위에 등록됨)
   const n = regions.length - 1; return n;
 }
 function pushModalRegions(startIdx) { // 배경 막기 영역을 맨 아래로
   const blocker = regions.splice(startIdx, 1)[0]; regions.splice(startIdx - 1, 0, blocker);
+}
+// 튜토리얼에서 처음 사는 장바구니는 미리 담아 둔다. [사기]만 누르면 된다 (2026-12-19 대표 "튜토리얼 난이도를 더 쉽게")
+function tutorialCart(k) {
+  const w = C.waitingFor(s);
+  if (k === 'market' && w === 'boughtRose2') return { rose: 2 };
+  if (k === 'wholesale' && w === 'wholesaleBought') { const c = {}; [['rose', 5], ['tulip', 5], ['babys', 2]].forEach(([f, n]) => { if (s.unlocked.includes(f)) c[f] = n; }); return c; }
+  return {};
 }
 function sourceModal() {
   const start = regions.length; modalBox(30, 26, 260, 128, '어디서 살까요?');
@@ -2944,7 +2999,7 @@ function sourceModal() {
     if (k === 'market') text('가격 1.0배', x + w / 2, y + 66, 4.8, QUIET, { align: 'center' });
     if (k === 'wholesale') text('흔한 꽃 0.9배 · 50단 미만', x + w / 2, y + 66, 4.8, QUIET, { align: 'center' });
     if (k === 'nowhole') text('네덜란드 경매는 LV.10', x + w / 2, y + 80, 4.6, QUIET, { align: 'center' });
-    regions.push({ x, y, w, h, fn: locked ? () => say(k === 'nowhole' ? '도매상은 방문한 날, 한 번만 살 수 있어요' : '가판대에서는 동네 꽃시장만 갈 수 있어요') : () => { modal = { type: 'buy', src: k, mode: 'buy', cart: {} }; } });
+    regions.push({ x, y, w, h, fn: locked ? () => say(k === 'nowhole' ? '도매상은 방문한 날, 한 번만 살 수 있어요' : '가판대에서는 동네 꽃시장만 갈 수 있어요') : () => { modal = { type: 'buy', src: k, mode: 'buy', cart: tutorialCart(k), sel: k === 'market' && C.waitingFor(s) === 'boughtRose2' ? 'rose' : undefined }; }, id: 'src_' + k });
   });
   pushModalRegions(start + 1);
 }
@@ -3161,7 +3216,7 @@ function marketingModal() {
     text(`주 손님 약 +${(M.people * sm * C.CUSTOMER_SCALE).toFixed(1)}명 · 큰 주문 ↑`, x + 8, y + 31, 5.4, INK, { bold: true, max: w - 12 });
     if (!pro) text(`별 ${s.stars}개 → 효과 ×${sm.toFixed(2).replace(/0$/, '')}`, x + 8, y + 39, 5, sm >= 1 ? '#5f7d52' : WARN, { bold: true });
     text(k === 'sns' ? '별점 민감 · 별 줄면 일찍 끝나요' : '동네 손님 위주 · 별점 영향 작음', x + 8, y + 46.5, 5.2, QUIET, { max: w - 12 });
-    btn(x + 8, y + 54, w - 16, 12, `${M.name} 하기`, () => { const r = C.market(s, k); if (!r.ok) return say(r.why); say(r.free ? '돈이 모자라 할머니가 전단지 값을 내 주셨어요' : r.stacked ? '이번 주 광고와 겹쳐 효과가 절반이에요' : `${M.name}을(를) 했어요`); modal = null; save(); }, { size: 5.6, primary: true });
+    btn(x + 8, y + 54, w - 16, 12, `${M.name} 하기`, () => { const r = C.market(s, k); if (!r.ok) return say(r.why); say(r.free ? '돈이 모자라 할머니가 전단지 값을 내 주셨어요' : r.stacked ? '이번 주 광고와 겹쳐 효과가 절반이에요' : `${M.name}을(를) 했어요`); modal = null; save(); }, { size: 5.6, primary: true, id: 'mk_' + k });
   });
   text(recent ? `이번 주에 이미 ${recent}번 광고했어요. 겹치면 효과가 절반씩 줄어요.` : '별점이 높을수록 광고가 잘 먹혀요. 일주일 뒤엔 효과가 절반씩 줄어요.', 160, 126, 5.2, recent ? WARN : QUIET, { align: 'center' });
   text(`이번 주 예상 손님 약 ${Math.round(C.expectedWeekCustomers(s))}명 · 손님이 많아질수록 광고 효과는 줄어요`, 160, 135, 5.2, QUIET, { align: 'center', max: 228 });
@@ -3196,7 +3251,7 @@ function financeModal() {
   // 갚을 때는 갚는 원금만큼 쌓인 이자를 함께 낸다
   const half = C.repayCost(s, 500000), all = C.repayCost(s, s.loan), sw = v => C.won(v).replace('₩ ', '₩');
   const paid = r => say(`원금 ${C.won(r.amt)} + 이자 ${C.won(r.int)}을 갚았어요`);
-  btn(70, 90, 56, 18, '50만 빌리기', () => { const r = C.borrow(s, 500000); if (!r.ok) say(r.why); }, { size: 5.6 });
+  btn(70, 90, 56, 18, '50만 빌리기', () => { const r = C.borrow(s, 500000); if (!r.ok) say(r.why); }, { size: 5.6, id: 'loan_borrow' });
   btn(130, 90, 56, 18, s.loan ? ['50만 갚기', `+이자 ${sw(half.int)}`] : '50만 갚기', () => { const r = C.repay(s, 500000); if (!r.ok) say(r.why); else paid(r); }, { size: 5.4 });
   btn(190, 90, 60, 18, s.loan ? ['전부 갚기', sw(all.total)] : '전부 갚기', () => { const r = C.repay(s, s.loan); if (!r.ok) say(r.why); else paid(r); }, { size: 5.4 });
   text('첫 정산 2월 10일: 월세와 쌓인 이자를 함께 내요.', 160, 116, 5.2, QUIET, { align: 'center' });
@@ -3243,7 +3298,7 @@ function dialog() {
     window.__layer = (window.__layer || 0) + 1;
     const lines = wrap(l.text, 286, 6.4, true);
     const h = 6 + lines.length * 8.2, top = Math.max(15, 14 + SCENE_H - h - 1); // 장면 아래쪽, 주문·재고 칸을 가리지 않게
-    rrect(14, top, 292, h, 3, 'rgba(246,243,236,0.97)', ACCENT, 1);
+    rrect(14, top, 292, h, 3, 'rgba(246,243,236,0.97)', ACCENT, 1); tipRect = [14, top, 292, h];
     lines.forEach((ln, i) => text(ln, 20, top + 2.6 + i * 8.2, 6.4, INK, { bold: true }));
     pointerAt();
     return;
@@ -3527,7 +3582,10 @@ function drawFrame(now) {
     // 메인 화면에서는 시간이 흐르고, 메인에서 들어간 페이지(지도·가방·광고 등 창)를 보는 동안에는 멈춘다
     if (!fakeAd && !modal && screen !== 'map') C.tick(s, dt);
     morningCheck(); watchCustomers();
-    if (guideDone() && !popupHeld()) { C.advance(s); save(); }
+    if (guideDone() && !popupHeld()) { // 튜토리얼 한 단계를 마치면 그 일로 연 창은 저절로 닫고 다음 안내를 보인다 (2026-12-19 대표 "튜토리얼 더 쉽게")
+      if (modal && ['source', 'buy', 'marketing', 'finance'].includes(modal.type)) modal = null;
+      C.advance(s); save();
+    }
     if (s.phase === 'ending') screen = 'ending';
     if (screen === 'ending') endingScreen();
     else {
@@ -3539,7 +3597,7 @@ function drawFrame(now) {
       if (s.toasts && s.toasts.length && !(toast && tNow < toast.until)) say(s.toasts.shift(), 2400);
       customerBanner();
       if (craft && !s.customers.length) craft = false;
-      if (modal) ({ source: sourceModal, buy: buyModal, marketing: marketingModal, finance: financeModal, bag: bagModal, restart: restartModal, dex: dexModal, settings: settingsModal, shop: shopModal })[modal.type]();
+      if (modal) { ({ source: sourceModal, buy: buyModal, marketing: marketingModal, finance: financeModal, bag: bagModal, restart: restartModal, dex: dexModal, settings: settingsModal, shop: shopModal })[modal.type](); pointerAt(); }
       else if (s.popups.length && !fakeAd && !popupHeld()) popupModal();
       else if (screen !== 'map' && screen !== 'home' && !guideDone()) dialog();
       // 광고 화면은 넣지 않는다 (2026-12-19 대표: 무료판·유료판 모두 광고 없음)
@@ -3555,7 +3613,7 @@ function drawFrame(now) {
 }
 setInterval(save, 5000);
 resize(); requestAnimationFrame(frame);
-window.__game = { wrap, dialogLines, bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, set mapEU(v) { mapEU = v; mapEUAt = -1e9; }, get mapEU() { return mapEU; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
+window.__game = { wrap, dialogLines, guide: () => guideTarget(), bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, set mapEU(v) { mapEU = v; mapEUAt = -1e9; }, get mapEU() { return mapEU; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
 })();
 </script>
 <script>

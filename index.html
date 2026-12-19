@@ -472,6 +472,7 @@ function turnAway(s, cid, auto) {
   const c = s.customers.find(x => x.id === cid); if (!c) return;
   s.customers = s.customers.filter(x => x !== c);
   if (c.story) return; // 이야기 손님은 별점에 영향 없음
+  if (s.phase === 'prologue') { s.stats.lost += 1; note(s, `${c.who} 손님이 돌아갔어요.`); toast(s, `${c.who} 손님이 그냥 돌아갔어요.`); return; } // 할머니 가판대는 내 가게가 아니라 별이 없다 (2026-12-19 대표)
   s.stars = Math.max(0, s.stars - 1); s.stats.lost += 1;
   if (s.combo) { s.comboBroke = s.combo; s.combo = 0; }
   s.flags.lostWeek = true;
@@ -482,7 +483,7 @@ function turnAway(s, cid, auto) {
 }
 function happy(s) {
   s.happyCount += 1;
-  if (s.happyCount >= HAPPY_PER_STAR) {
+  if (s.happyCount >= HAPPY_PER_STAR && s.phase !== 'prologue') { // 가판대 때는 별을 주지 않고, 기쁘게 한 손님 수만 가게로 이어진다
     s.happyCount = 0;
     const before = s.stars; s.stars = Math.min(5, s.stars + 1);
     if (s.stars > before) { note(s, '손님 열 명을 기쁘게 했어요. 별 +1'); toast(s, '손님 열 명을 기쁘게 했어요. 별 +1'); maybeDecor(s); }
@@ -970,7 +971,7 @@ function tick(s, dt) {
     }
   });
   // 가게가 오래 비어 있지 않게: 기다리는 손님이 없고 다음 손님이 6초 넘게 남았으면 3초 뒤로 당긴다
-  if (s.phase === 'shop' && s.flags.tutorialDone && !s.customers.length && !(s.trip && s.trip.state === 'tokyo')) {
+  if ((s.phase === 'shop' || s.flags.freeCustomers) && !s.customers.length && !(s.trip && s.trip.state === 'tokyo')) { // 튜토리얼 때도 손님이 빨리 온다
     let k = -1; s.visits.forEach((vt, i) => { if (!s.visitDone[i] && (k < 0 || vt < s.visits[k])) k = i; });
     if (k >= 0 && (s.visits[k] - s.t) * dayLen(s) > 6) s.visits[k] = s.t + 3 / dayLen(s);
   }
@@ -1088,7 +1089,7 @@ const PROLOGUE = [
   { chars: ['granny','hero'], who: 'narr', pose: { granny: '물주기' }, text: '1월 3일. 할머니와 함께하는 둘째 날.' },
   { who: 'granny', text: '꽃은 "단"으로 사요. 한 단은 열 송이. 재고 칸 아래 막대는 시들기까지 남은 날이에요. 30일이 지나면 시들어요.', point: 'stock' },
   { who: 'granny', text: '[원재료 구매]에서 동네 꽃시장에 가 볼까요? 장미를 두 단 사 봐요.', point: 'buy', until: 'boughtRose2' },
-  { who: 'granny', text: '잘했어요. 손님을 더 부르고 싶으면 [마케팅]. 전단지는 한 번에 3만 원이에요. 한 장 붙여 볼까요?', point: 'marketing', until: 'marketing' },
+  { who: 'granny', text: '잘했어요. 손님을 더 부르고 싶으면 [마케팅]. 전단지를 한 장 붙여 볼까요?', point: 'marketing', until: 'marketing' },
   { who: 'granny', text: '손님은 광고를 본 만큼 하루 동안 나눠서 와요. 효과는 일주일 가고, 그 뒤엔 절반씩 줄어요. 광고를 안 하면 하루에 한 명도 안 올 수 있어요.' },
   { who: 'granny', text: '마지막으로 별점. 손님 열 명을 기쁘게 하면 별 하나가 차요. 하지만 한 명이라도 그냥 돌려보내면 별 하나가 바로 빠져요.', point: 'stars' },
   { chars: [], who: 'tip', text: '이제 시간이 흘러요. 손님이 오면 주문을 보고 만들어 주세요. 꽃이 모자라면 [원재료 구매]로 채워요. 손님은 오래 기다리지 않아요.' },
@@ -1125,7 +1126,7 @@ function runActs(s) {
     if (l.day != null && s.day < l.day) return;
     if (l.act === 'nextDay') { s.customers = []; s.day += 1; s.t = 0; planDay(s); s.visits = []; s.visitDone = []; s.scriptPos++; continue; }
     if (l.act === 'storyCustomer') { spawnCustomer(s, Object.assign({ leaveT: 9 }, l.customer)); s.scriptPos++; continue; }
-    if (l.act === 'freePlay') { s.flags.freeCustomers = true; planDay(s); s.visits = [0.35, 0.6]; s.visitDone = [false, false]; s.scriptPos++; continue; }
+    if (l.act === 'freePlay') { s.flags.freeCustomers = true; planDay(s); s.visits = [0.04, 0.2]; s.visitDone = [false, false]; /* 튜토리얼 손님은 빨리 온다 (2026-12-19 대표) */ s.scriptPos++; continue; }
     if (l.act === 'waitTime') { if (s.t >= l.t && !s.customers.length) { s.scriptPos++; continue; } s.storyHold = s.t >= l.t; return; }
     if (l.act === 'openShop') {
       s.customers = []; s.flags.freeCustomers = false; s.storyHold = false;
@@ -1456,7 +1457,7 @@ const NAME = { granny: '할머니', hero: '나', cust: '손님', whole: '도매�
 
 // ---------- 상태 ----------
 let s = null;          // 게임 상태
-let mapSel = null, mapCountry = null; // mapCountry: 지도에서 땅을 눌렀을 때 잠깐 뜨는 나라 이름 { name, x, y, at }
+let mapSel = null, mapCountry = null, mapEU = false, mapEUAt = -1e9; // mapCountry: 지도에서 땅을 눌렀을 때 잠깐 뜨는 나라 이름 { name, x, y, at } · mapEU: 유럽으로 확대해 보는 중, mapEUAt: 확대·축소를 시작한 때
 function inTokyo() { return s && s.trip && s.trip.state === 'tokyo'; }
 let screen = 'title';  // title | stall | home | ending
 let modal = null;      // {type, ...}
@@ -1643,11 +1644,15 @@ function canInteract() { return !modal && !blocking() && !s.popups.length && !fa
 function hud() {
   rect(0, 0, W, 13, PAPER); rect(0, 13, W, 0.7, LINE);
   const d = C.dateOf(s.day);
-  const place = s.phase === 'prologue' ? `가판대 ${s.day + 1}일차` : inTokyo() ? '도쿄 출장 · 오타 꽃시장' : C.isHoliday(s) ? '꽃집 · 오늘 휴무' : `꽃집 · LV.1 서울`;
-  text(`${C.seasonOf(s.day)} · ${d.m}월 ${d.d}일(${C.DOW_NAMES[C.weekdayOf(s.day)]})  |  ${place}`, 4, 3.2, 6.2, INK, { bold: true, max: 150 });
-  text(C.won(s.money), 200, 3.2, 6.2, INK, { bold: true, align: 'right' });
-  regions.push({ x: 248, y: 0, w: 70, h: 13, id: 'stars', fn: () => say(`손님 10명 만족 → 별 +1 (지금 ${s.happyCount}/10) · 한 명이라도 놓치면 별 −1`, 2600) });
-  stars(254, 6.6, s.stars, 3.2);
+  // 할머니 가판대(가게를 열기 전)는 내 가게가 아니라서 날짜만 보인다. 돈·별·'가판대 N일차'는 없다 (2026-12-19 대표)
+  const pro = s.phase === 'prologue';
+  const place = inTokyo() ? '도쿄 출장 · 오타 꽃시장' : C.isHoliday(s) ? '꽃집 · 오늘 휴무' : `꽃집 · LV.1 서울`;
+  text(`${C.seasonOf(s.day)} · ${d.m}월 ${d.d}일(${C.DOW_NAMES[C.weekdayOf(s.day)]})` + (pro ? '' : `  |  ${place}`), 4, 3.2, 6.2, INK, { bold: true, max: 150 });
+  if (!pro) {
+    text(C.won(s.money), 200, 3.2, 6.2, INK, { bold: true, align: 'right' });
+    regions.push({ x: 248, y: 0, w: 70, h: 13, id: 'stars', fn: () => say(`손님 10명 만족 → 별 +1 (지금 ${s.happyCount}/10) · 한 명이라도 놓치면 별 −1`, 2600) });
+    stars(254, 6.6, s.stars, 3.2);
+  }
   // 하루 진행 막대
   const prog = s.phase === 'shop' && s.weekStart != null ? Math.min(1, (C.now(s) - s.weekStart) / 7) : s.t; // 가게: 이번 주 진행, 가판대: 하루 진행
   rect(206, 4.5, 36, 3.5, '#e3dccf'); rect(206, 4.5, 36 * prog, 3.5, '#c8b48a');
@@ -1883,6 +1888,7 @@ function orderBubble(c, cx, hy, maxW, i) {
   const R = C.RECIPES[c.recipe] || {}, sel = c.id === selId, fast = !c.story && isFast(c), fs = MIN_FONT;
   const name = R.short || R.name || '', pay = C.orderPay(c), man = pay % 1000 === 0 && pay >= 10000;
   let size = `${c.size}송이${c.qty > 1 ? ' ×' + c.qty : ''}`, payS = man ? (pay / 10000) + '만 원' : C.won(pay).replace('₩ ', '₩');
+  if (s.phase === 'prologue') payS = ''; // 할머니 가판대는 내 가게가 아니라 받을 돈을 보이지 않는다
   if (tw(size, fs, true) + 4 + tw(payS, fs, true) + 7 > maxW) { size = size.replace(' ×', '×'); if (man) payS = (pay / 10000) + '만'; } // 칸이 좁으면 짧게: '10송이×2 14.4만' (글꼴이 넓은 기기에서도 … 로 잘리지 않게)
   const sw = tw(size, fs, true), pw = tw(payS, fs, true);
   const w = Math.min(maxW, Math.max(tw(name, fs, true), sw + 4 + pw) + 7), h = 19.5;
@@ -1951,7 +1957,7 @@ function inventory() {
     const ok = need && needN === b;
     const isSel = craft && craftSel === f;
     rrect(x, y, w, h, 2, un ? (craft && needN ? (ok ? '#e4eedc' : '#fbf1e6') : '#fbfaf6') : '#efebe4', isSel ? '#7a5f4a' : craft && needN ? (ok ? SAGE : ACCENT) : LINE, isSel ? 1.6 : craft && needN ? 1 : 0.6, true);
-    if (!un) { text('잠김', x + w / 2, y + (f === 'gerbera' ? 11 : 18), 6.4, QUIET, { align: 'center' }); if (f === 'eucalyptus') text('도쿄에서', x + w / 2, y + 27, 6.4, QUIET, { align: 'center', max: w - 2 }); if (f === 'gerbera') { text('별 3개', x + w / 2, y + 20, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); text('또는 손님', x + w / 2, y + 28, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); text(`${Math.max(0, 40 - ((s.stats && s.stats.happyTotal) || 0))}명`, x + w / 2, y + 36, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); } return; }
+    if (!un) { const gerbHint = f === 'gerbera' && s.phase !== 'prologue'; text('잠김', x + w / 2, y + (gerbHint ? 11 : 18), 6.4, QUIET, { align: 'center' }); if (f === 'eucalyptus') text('도쿄에서', x + w / 2, y + 27, 6.4, QUIET, { align: 'center', max: w - 2 }); if (gerbHint) { text('별 3개', x + w / 2, y + 20, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); text('또는 손님', x + w / 2, y + 28, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); text(`${Math.max(0, 40 - ((s.stats && s.stats.happyTotal) || 0))}명`, x + w / 2, y + 36, 6.4, QUIET, { align: 'center', max: w - 2, fit: true }); } return; }
     const st = C.stems(s, f);
     if (craft) {
       img(FL_SPRITE[f] + '_32', x + w / 2 - 9, y + 1.5, 18, 18);
@@ -2000,7 +2006,7 @@ function leftPanel() {
       const a = C.won(pay), g = ` ${gain >= 0 ? '이익' : '손해'} ${C.won(Math.abs(gain))}`, aw = tw(a, 7, true), gw = tw(g, 6.4, true), k = Math.min(1, (LW - 8) / (aw + gw));
       text(a, L + 4, 125.3, 7, '#7a5f4a', { bold: true, max: aw * k + 0.5, fit: true });
       text(g, L + 4 + aw * k, 125.8, 6.4, gain >= 0 ? '#5f7d52' : WARN, { bold: true, max: gw * k + 0.5, fit: true });
-      if (!c.story) btn(R2, 115.5, 26, 10, '거절', () => { C.turnAway(s, c.id); selId = null; say('주문을 거절했어요. 별 −1', 2000); }, { size: 6 });
+      if (!c.story) btn(R2, 115.5, 26, 10, '거절', () => { C.turnAway(s, c.id); selId = null; say(s.phase === 'prologue' ? '주문을 거절했어요' : '주문을 거절했어요. 별 −1', 2000); }, { size: 6 });
     }
     btn(L + LW - 28, 135.5, 25, 19.5, `🎁${bagCount() ? ' ' + bagCount() : ''}`, () => { modal = { type: 'bag' }; }, { size: 6 });
     btn(L + 3, 135.5, LW - 33, 19.5, can ? '건네기 ✿' : ['건네기', '(개수를 맞춰요)'], () => deliverSel(), { disabled: !can, primary: true, why: '꽃 개수가 주문과 같아야 해요', bold: true, size: can ? 8 : 6.4, id: 'deliver' });
@@ -2009,11 +2015,12 @@ function leftPanel() {
     btn(L + 7 + c3 * 2, 157, c3, 19.5, '닫기', () => { craft = false; clearBench(); }, { size: 6.2 });
     return;
   }
-  text(C.won(s.money), L + 4, 116.3, 8, INK, { bold: true, max: LW - 8 });
+  if (s.phase === 'prologue') text('할머니의 가판대', L + 4, 116.3, 8, INK, { bold: true, max: LW - 8 }); // 내 가게가 아니라 돈은 보이지 않는다
+  else text(C.won(s.money), L + 4, 116.3, 8, INK, { bold: true, max: LW - 8 });
   // 월세까지 남은 날과 이번 주 손님(또는 대출)을 한 줄에. 좁은 화면이면 짧은 말로 바꾼다
   const dday = Math.max(0, 40 - s.day), rate = C.adRateToday(s);
   const tail = s.loan ? [` · 대출 ${C.won(s.loan)}`, WARN, true] : s.phase === 'shop' ? [` · 이번 주 손님 약 ${Math.round(C.expectedWeekCustomers(s))}명`, rate > 0.05 ? '#5f7d52' : QUIET, false] : null;
-  let sub = s.phase === 'prologue' ? '할머니의 가판대' : `첫 월세까지 D-${dday}`;
+  let sub = s.phase === 'prologue' ? '할머니 대신 꽃을 팔아요' : `첫 월세까지 D-${dday}`;
   if (tail && s.phase !== 'prologue' && tw(sub, 6.4) + tw(tail[0], 6.4, tail[2]) > LW - 8) { sub = `월세 D-${dday}`; if (!s.loan) tail[0] = ` · 손님 약 ${Math.round(C.expectedWeekCustomers(s))}명/주`; }
   const sw0 = tw(sub, 6.4), tw0 = tail ? tw(tail[0], 6.4, tail[2]) : 0, kk = Math.min(1, (LW - 8) / (sw0 + tw0));
   text(sub, L + 4, 126, 6.4, QUIET, { max: sw0 * kk + 0.5, fit: true });
@@ -2143,7 +2150,7 @@ function homeScreen() {
   const bw3 = (314 + UX * 2 - 8) / 3, bx3 = i => 3 - UX + i * (bw3 + 4); // 넓은 화면이면 양끝까지
   btn(bx3(0), 155, bw3, 21, C.monthDaysLeft(s.day) <= 6 && s.phase === 'shop' ? ['📈 다음 달', '시세 힌트'] : ['📈 이번 달', '시세 보기'], () => { const m = hintText(); if (m) say(m, 3800); }, { fill: '#f4ecd8', size: 5.6 }); // 첫 출시는 광고 없이: 바로 보여 준다
   const mapOpen = s.trip && s.trip.state !== null;
-  btn(bx3(1), 155, bw3, 21, mapOpen ? '🗺 세계 지도' : '🗺 세계 지도 (잠김)', () => { if (!mapOpen) return say('해외 미션이 생기면 열려요'); screen = 'map'; mapSel = null; }, { fill: mapOpen ? '#e6ecf0' : '#efebe4', size: 6, bold: mapOpen });
+  btn(bx3(1), 155, bw3, 21, mapOpen ? '🗺 세계 지도' : '🗺 세계 지도 (잠김)', () => { if (!mapOpen) return say('해외 미션이 생기면 열려요'); screen = 'map'; mapSel = null; mapEU = false; mapEUAt = -1e9; }, { fill: mapOpen ? '#e6ecf0' : '#efebe4', size: 6, bold: mapOpen });
   btn(bx3(2), 155, bw3, 21, (s.phase === 'prologue' ? '가판대로' : '가게로') + ' 가기 ▶', () => { screen = 'stall'; }, { fill: '#dce8d6', size: 6.2, bold: true });
 }
 
@@ -2213,7 +2220,9 @@ function drawWorld(v) {
   ctx.lineWidth = 0.5 * lw;
   for (let la = -60; la <= 75; la += 15) { const y = 81.6 - 0.8466 * la; ctx.strokeStyle = la === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
   for (let lo = -540; lo <= 540; lo += 30) { const x = 159.9 + 0.8898 * lo; if (x < x0 || x > x1) continue; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, 132); ctx.stroke(); }
-  const shapes = (list, fn) => { for (const k of [-1, 0, 1]) { const dx = k * MAP_WRAP; ctx.beginPath(); for (const poly of list) { let mn = 1e9, mx = -1e9; for (const p of poly) { mn = Math.min(mn, p[0]); mx = Math.max(mx, p[0]); } if (mx + dx < x0 || mn + dx > x1) continue; poly.forEach((p, i) => i ? ctx.lineTo(p[0] + dx, p[1]) : ctx.moveTo(p[0] + dx, p[1])); ctx.closePath(); } fn(); } };
+  const smooth = v.z >= 5;
+  const shapes = (list, fn) => { for (const k of [-1, 0, 1]) { const dx = k * MAP_WRAP; ctx.beginPath(); for (const poly of list) { let mn = 1e9, mx = -1e9; for (const p of poly) { mn = Math.min(mn, p[0]); mx = Math.max(mx, p[0]); } if (mx + dx < x0 || mn + dx > x1) continue; if (smooth) { const n = poly.length, m = (i, j) => [(poly[i][0] + poly[j][0]) / 2 + dx, (poly[i][1] + poly[j][1]) / 2]; ctx.moveTo(...m(n - 1, 0)); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(poly[i][0] + dx, poly[i][1], ...m(i, (i + 1) % n)); } else poly.forEach((p, i) => i ? ctx.lineTo(p[0] + dx, p[1]) : ctx.moveTo(p[0] + dx, p[1])); ctx.closePath(); } fn(); } };
+  // 유럽처럼 크게 확대하면 해안선의 꺾인 모서리가 도드라져서, 그때만 둥글게 잇는다
   ctx.lineJoin = 'round';
   // 해안 가까운 바다를 밝게 (얕은 바다)
   shapes(MAP_LAND, () => { ctx.strokeStyle = 'rgba(232,244,240,0.55)'; ctx.lineWidth = 3.2 * lw; ctx.stroke(); ctx.strokeStyle = 'rgba(232,244,240,0.5)'; ctx.lineWidth = 1.6 * lw; ctx.stroke(); });
@@ -2567,10 +2576,14 @@ function iconWindmill(x, y, k) {
   ctx.restore();
 }
 const CITY_ICON = { kunming: iconPaifang, london: iconBigBen, quito: iconMitad, cape: iconTableMtn, paris: iconEiffel, grasse: iconPerfume, aalsmeer: iconWindmill }; // 아직 못 가는 도시 상징
-// 유럽은 도시 점이 몰려 있어, 런던·파리 상징은 서쪽 바다로 빼고 가는 점선으로 원래 자리와 잇는다 (지도 단위)
-const MAP_CALLOUT = { london: [-9.4, -1], paris: [-12.6, 10.4], grasse: [7, 3] }; // 그라스는 알스메르 풍차와 겹치지 않게 동쪽(이탈리아 쪽)으로
+// 유럽은 도시 넷(런던·파리·그라스·알스메르)이 너무 붙어 있어 세계 지도에선 '유럽' 묶음 하나로 두고, 누르면 유럽으로 확대한다 (2026-12-19 대표 결정)
+const EU_CITIES = ['london', 'paris', 'grasse', 'aalsmeer'], EU_VIEW = { z: 6, cx: 163.5, cy: 40.5 }, EU_PIN = { x: 163, y: 40 };
 function mapScreen() {
-  const full = !!s.flags.worldMap, v = mapView(full);
+  const full = !!s.flags.worldMap, v0 = mapView(full);
+  if (!full) mapEU = false;
+  const zt = Math.min(1, Math.max(0, (tNow - mapEUAt) / 380)), u = zt * zt * (3 - 2 * zt), e = mapEU ? u : 1 - u; // e: 유럽으로 확대된 정도 0~1 (부드럽게 확대·축소)
+  const v = e <= 0 ? v0 : e >= 1 ? EU_VIEW : (() => { const z = v0.z * Math.pow(EU_VIEW.z / v0.z, e), w = (1 / v0.z - 1 / z) / (1 / v0.z - 1 / EU_VIEW.z); return { z, cx: v0.cx + (EU_VIEW.cx - v0.cx) * w, cy: v0.cy + (EU_VIEW.cy - v0.cy) * w }; })();
+  const settled = e <= 0 || e >= 1;
   drawWorld(v);
   if (!full) {
     font(5.2, true); const msg = '첫 해외 미션을 마치면 세계 지도가 열려요', mw = tw(msg, Math.max(5.2, MIN_FONT), true) + 10; // 실제로 그리는 크기로 잰다
@@ -2585,32 +2598,30 @@ function mapScreen() {
     ctx.beginPath(); ctx.moveTo(ax, ay - 3); ctx.quadraticCurveTo(mx, my, bx, by - 3); ctx.stroke(); ctx.setLineDash([]);
     if (t.state === 'open') text('✈', (ax + bx) / 2 + (bx - ax) * 0.1, (ay + by) / 2 - 6 - (bx - ax) * 0.12 - 0.6 * Math.sin(tNow / 300), 6, '#a06a6a', { align: 'center', base: 'middle' });
   }
-  const ik = full ? 0.62 : 1; // 세계 지도에서는 아이콘을 작게
+  const ik = full ? 0.62 + 0.28 * e : 1; // 세계 지도에서는 아이콘을 작게, 유럽으로 확대하면 조금 크게
   // 땅을 누르면 그 나라 이름이 잠깐 뜬다 (도시·버튼이 먼저 눌린다)
-  regions.push({ x: -UX, y: 14, w: W + UX * 2, h: 118, fn: () => { const mx = (lastTap.x - 160) / v.z + v.cx, my = (lastTap.y - 73) / v.z + v.cy, name = countryAt(mx, my);
-    mapCountry = name ? { name, x: lastTap.x, y: lastTap.y, at: tNow } : null; } });
+  const landTap = () => { const mx = (lastTap.x - 160) / v.z + v.cx, my = (lastTap.y - 73) / v.z + v.cy, name = countryAt(mx, my);
+    mapCountry = name ? { name, x: lastTap.x, y: lastTap.y, at: tNow } : null; };
+  regions.push({ x: -UX, y: 14, w: W + UX * 2, h: 118, fn: landTap });
   // 도시 점이 몰린 곳(유럽)에선 손가락에서 가장 가까운 도시를 고른다
-  const hits = [], pick = id => { let best = id, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - lastTap.x, h.y - lastTap.y); if (d < bd) { bd = d; best = h.id; } } mapSel = best; mapCountry = null; };
+  // 상징에서 조금 떨어진 곳(누르는 칸의 모서리)이면 도시 대신 나라 이름 (예: 풍차 옆 독일)
+  const hits = [], pick = id => { let best = id, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - lastTap.x, h.y - lastTap.y); if (d < bd) { bd = d; best = h.id; } } if (bd > (!full ? 14 : e >= 1 ? 12 : 6.5)) { landTap(); return; } mapSel = best; mapCountry = null; };
   for (const c of C.CITIES) {
     const visible = full || c.id === 'seoul' || c.id === 'tokyo';
     if (!visible) continue;
-    let [px, py] = mapPt(v, c.x, c.y);
-    const co = full && MAP_CALLOUT[c.id];
-    if (co) { // 상징은 바다 쪽으로 빼고, 원래 자리엔 작은 점과 점선
-      const ox = px, oy = py; px += co[0] * v.z; py += co[1] * v.z;
-      ctx.setLineDash([1.2, 1]); ctx.strokeStyle = 'rgba(110,90,78,0.75)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, py); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#b0a69c'; ctx.beginPath(); ctx.arc(ox, oy, 1.3, 0, 7); ctx.fill(); ctx.strokeStyle = '#6e5a4e'; ctx.lineWidth = 0.4; ctx.stroke();
-      hits.push({ id: c.id, x: ox, y: oy }); regions.push({ x: ox - 3.5, y: oy - 3.5, w: 7, h: 7, fn: () => pick(c.id) }); // 원래 자리 점을 눌러도 그 도시 (알스메르와 붙어 있어 가까운 쪽)
-    }
+    const inEU = full && EU_CITIES.includes(c.id), al = inEU ? e : 1 - e; // 유럽 도시는 확대했을 때만, 나머지는 세계 지도에서만 보인다
+    if (al <= 0.01) continue;
+    ctx.globalAlpha = al;
+    const [px, py] = mapPt(v, c.x, c.y);
     const owned = c.id === 'seoul';
     const canGo = (c.id === 'tokyo' && t && t.state === 'open') || (full && c.lv === 2);
     const done = c.id === 'tokyo' && t && t.state === 'done';
     const sel = mapSel === c.id;
     const bounce = canGo ? 0.8 * Math.abs(Math.sin(tNow / 260)) : 0;
     if (owned) iconShop(px, py, ik);
-    else if (c.id === 'tokyo') { ctx.save(); if (!canGo && !done) ctx.globalAlpha = 0.75; iconTorii(px, py - bounce, ik); ctx.restore(); }
-    else if (c.id === 'bangkok') { ctx.save(); if (!canGo) ctx.globalAlpha = 0.75; iconThaiTemple(px, py - bounce, ik); ctx.restore(); } // 갈 수 있을 땐 도쿄처럼 통통 튄다
-    else if (CITY_ICON[c.id]) { ctx.save(); ctx.globalAlpha = 0.75; CITY_ICON[c.id](px, py, ik); ctx.restore(); } // 아직 못 가는 곳이라 조금 흐리게 (도쿄처럼)
+    else if (c.id === 'tokyo') { ctx.save(); if (!canGo && !done) ctx.globalAlpha *= 0.75; iconTorii(px, py - bounce, ik); ctx.restore(); }
+    else if (c.id === 'bangkok') { ctx.save(); if (!canGo) ctx.globalAlpha *= 0.75; iconThaiTemple(px, py - bounce, ik); ctx.restore(); } // 갈 수 있을 땐 도쿄처럼 통통 튄다
+    else if (CITY_ICON[c.id]) { ctx.save(); ctx.globalAlpha *= 0.75; CITY_ICON[c.id](px, py, ik); ctx.restore(); } // 아직 못 가는 곳이라 조금 흐리게 (도쿄처럼)
     else if (canGo) { const a = 1 + 0.12 * Math.sin(tNow / 220); img('flower_legend_32', px - 5 * a, py - 10 * a, 10 * a, 10 * a); }
     else {
       ctx.fillStyle = done ? SAGE : '#b0a69c'; ctx.beginPath(); ctx.arc(px, py, 1.8, 0, 7); ctx.fill();
@@ -2618,19 +2629,33 @@ function mapScreen() {
     }
     const hasIcon = owned || c.id === 'tokyo' || c.id === 'bangkok' || !!CITY_ICON[c.id] || canGo, iy = hasIcon ? py - (c.id === 'london' ? 8 : c.id === 'paris' ? 7.5 : c.id === 'aalsmeer' ? 6.5 : 5) * ik : py; // 빅벤·에펠탑은 키가 커서 가운데를 더 위로
     if (sel) { ctx.strokeStyle = ACCENT; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, iy, hasIcon ? 10 * ik + 1 : 5, 0, 7); ctx.stroke(); }
-    hits.push({ id: c.id, x: px, y: iy });
-    if (!(owned || canGo || done || sel || c.id === 'tokyo' || CITY_ICON[c.id])) { regions.push({ x: px - 4.5, y: py - 4.5, w: 9, h: 9, fn: () => pick(c.id) }); continue; } // 점은 좁게: 그 밖의 땅을 누르면 나라 이름
+    hits.push({ id: c.id, x: px, y: iy }); if (hasIcon) hits.push({ id: c.id, x: px, y: py }); // 상징의 가운데와 밑동
+    if (!(owned || canGo || done || sel || c.id === 'tokyo' || CITY_ICON[c.id])) { if (settled) regions.push({ x: px - 4.5, y: py - 4.5, w: 9, h: 9, fn: () => pick(c.id) }); continue; } // 점은 좁게: 그 밖의 땅을 누르면 나라 이름
     // 이름표: 서울은 왼쪽, 나머지는 오른쪽 · 화면 밖으로 나가지 않게
-    const fs = full ? 5 : 6, left = owned || (co && co[0] < 0), nm = sel && CITY_COUNTRY[c.id] ? `${c.name} · ${CITY_COUNTRY[c.id]}` : c.name; // 고른 도시는 나라도 함께
+    const fs = full && !inEU ? 5 : 6, left = owned || (inEU && c.id === 'london'), nm = sel && CITY_COUNTRY[c.id] ? `${c.name} · ${CITY_COUNTRY[c.id]}` : c.name; // 고른 도시는 나라도 함께 · 런던은 이름표를 바다 쪽(왼쪽)에
     const lw = tw(nm, Math.max(fs, MIN_FONT), true) + 5, lh = Math.max(fs, MIN_FONT) + 2.4;
     let lx = left ? px - 9 * ik - lw : px + 9 * ik, ly = iy - lh / 2;
     lx = Math.max(-UX + 2, Math.min(W + UX - 2 - lw, lx));
     rrect(lx, ly, lw, lh, lh / 2, 'rgba(246,243,236,0.94)', owned ? ACCENT : LINE, 0.5, true);
     text(nm, lx + lw / 2, ly + lh / 2 + 0.2, fs, INK, { bold: true, align: 'center', base: 'middle' });
-    const hw = full ? 13 : 22; // 세계 지도에선 도시를 누르는 자리를 조금 좁혀, 둘레의 땅을 누르면 나라 이름이 뜨게
-    regions.push({ x: px - hw / 2, y: iy - hw / 2, w: hw, h: hw, fn: () => pick(c.id) });
+    const hw = !full ? 22 : inEU ? 18 : 13; // 세계 지도에선 도시를 누르는 자리를 조금 좁혀, 둘레의 땅을 누르면 나라 이름이 뜨게
+    if (settled) regions.push({ x: px - hw / 2, y: iy - hw / 2, w: hw, h: hw, fn: () => pick(c.id) });
   }
-  btn(3, 17, 34, 11, '◀ 돌아가기', () => { screen = s.phase === 'shop' ? 'home' : 'stall'; }, { size: 5, fill: PAPER });
+  ctx.globalAlpha = 1;
+  if (full && e < 1) { // 유럽 묶음: 도시 수를 적은 동그라미와 '유럽' 이름표. 누르면 유럽으로 확대
+    const [ex, ey] = mapPt(v, EU_PIN.x, EU_PIN.y), r = 4.4, fs = 5, nm = '유럽';
+    ctx.globalAlpha = 1 - e;
+    ctx.fillStyle = 'rgba(62,54,58,0.16)'; ctx.beginPath(); ctx.arc(ex + 0.4, ey + 0.7, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fbf6ee'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.strokeStyle = ACCENT; ctx.lineWidth = 0.9; ctx.stroke();
+    text(String(EU_CITIES.length), ex, ey + 0.3, 5.4, '#a06a6a', { bold: true, align: 'center', base: 'middle' });
+    if (EU_CITIES.includes(mapSel)) { ctx.strokeStyle = ACCENT; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ex, ey, r + 2.2, 0, 7); ctx.stroke(); }
+    const lw = tw(nm, Math.max(fs, MIN_FONT), true) + 5, lh = Math.max(fs, MIN_FONT) + 2.4, lx = ex + r + 2;
+    rrect(lx, ey - lh / 2, lw, lh, lh / 2, 'rgba(246,243,236,0.94)', LINE, 0.5, true);
+    text(nm, lx + lw / 2, ey + 0.2, fs, INK, { bold: true, align: 'center', base: 'middle' });
+    ctx.globalAlpha = 1;
+    if (settled) regions.push({ x: ex - 8, y: ey - 8, w: lx + lw - ex + 9, h: 16, fn: () => { mapEU = true; mapEUAt = tNow; mapCountry = null; } });
+  }
+  btn(3, 17, 34, 11, mapEU ? '◀ 세계 지도' : '◀ 돌아가기', () => { if (mapEU) { mapEU = false; mapEUAt = tNow; mapCountry = null; return; } screen = s.phase === 'shop' ? 'home' : 'stall'; }, { size: 5, fill: PAPER }); // 유럽을 보는 중이면 세계 지도로
   if (!s.customers.length) {
     rrect(236, 17, 81, 11, 3, 'rgba(246,243,236,0.92)', LINE, 0.7, true);
     text('‖ 지도를 보는 동안 시간 멈춤', 276.5, 22.5, 5.2, QUIET, { align: 'center', base: 'middle', max: 77 });
@@ -3346,7 +3371,7 @@ function drawFrame(now) {
 }
 setInterval(save, 5000);
 resize(); requestAnimationFrame(frame);
-window.__game = { wrap, dialogLines, bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
+window.__game = { wrap, dialogLines, bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, set mapEU(v) { mapEU = v; mapEUAt = -1e9; }, get mapEU() { return mapEU; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
 })();
 </script>
 <script>

@@ -164,7 +164,7 @@ const ITEMS = {
   cookie:  { name: '수제 쿠키',   icon: '🍪', desc: '기다리는 손님에게 주면 인내심이 다시 꽉 차요', use: '손님' },
   note:    { name: '감사 쪽지',   icon: '✉️', desc: '이번 주 미션 하나를 바로 완료해요', use: '미션' },
   ribbon:  { name: '리본 포장지', icon: '🎀', desc: '꽃다발에 묶으면 별 칸이 두 칸 차고, 의뢰 손님은 두 칸 더', use: '손님' },
-  mileage: { name: '항공 마일리지', icon: '✈️', desc: '해외 미션 비용이 절반이 돼요', use: '해외 미션' },
+  mileage: { name: '항공 마일리지', icon: '✈️', desc: '해외 미션 비용이 절반이 돼요. 출발할 때 저절로 써요', use: '해외 미션' },
   tonic:   { name: '만능 영양제', icon: '🧪', desc: '모든 재고의 남은 기간이 2일씩 늘어요 (30일까지)', use: '재고' },
 };
 const TONIC_DAYS = 2;
@@ -543,7 +543,9 @@ function useItem(s, k, target) {
   s.items[k] -= 1;
   return { ok: true };
 }
-function tripCost(s) { return s.trip && s.trip.mileage ? TRIP.cost / 2 : TRIP.cost; }
+// 마일리지를 가지고 있으면 출발 전부터 반값으로 보이고, 출발할 때 저절로 쓴다 (2026-12-19 대표: 먼저 [출발]을 누르면 못 쓰던 문제)
+function hasMileage(s) { const t = s.trip; return !!t && (t.mileage || (t.state === 'open' && ((s.items || {}).mileage || 0) > 0)); }
+function tripCost(s) { return hasMileage(s) ? TRIP.cost / 2 : TRIP.cost; }
 function maybeDecor(s) {
   const pool = ['감사 화분','작은 간판','줄무늬 차양','리본 포장지'].filter(x => !s.decor.includes(x));
   if (pool.length && R(s) < 0.4) { const d = pick(s, pool); s.decor.push(d); popup(s, { kind: 'info', title: '손님의 선물', text: `고마운 손님이 '${d}'를 두고 갔어요.${SHOP_ITEMS.some(it => it.kind === 'decor' && it.name === d) ? ' 가게 꾸밈이 하나 늘었어요 (빠른 응대 팁 +1%p).' : ''}` }); }
@@ -863,6 +865,7 @@ function startTrip(s, forced) {
   }
   s.customers.filter(c => !c.story).forEach(c => { s.customers = s.customers.filter(x => x !== c); }); // 문 닫고 출발 (별점 영향 없음)
   t.avg = avgDailyEarning(s); t.days = TRIP.days; // 떠나기 전 기준으로 평균 벌이를 정해 둔다
+  if (!t.mileage && hasMileage(s)) { s.items.mileage -= 1; t.mileage = true; } // 가방의 마일리지를 출발할 때 쓴다
   s.money -= cost; s.stats.spent += cost; t.state = 'tokyo'; t.day = s.day;
   pushStory(s, [
     { chars: [], who: 'narr', place: 'tokyo', text: `${fmtDate(s.day)}. 도쿄 오타 꽃시장. 새벽 경매가 끝난 시장은 꽃 냄새로 가득했다.` },
@@ -1240,7 +1243,7 @@ const API = {
   newGame, tick, advance, currentLine, blockingLine, waitingFor, runActs, buy, sellToWholesaler, market, borrow, repay,
   deliver, turnAway, bench, fillBench, benchMatches, recipeNeeds, canMake, stems, freeStems, daysLeft, bunchPrice,
   onlineToday, endDayNow, resolveAd, closePopup, dateOf, fmtDate, seasonOf, won, adRateToday,
-  weekDaysLeft, expectedCustomers, DAY_MAX_CUSTOMERS, adBigOrderBias, ITEMS, giveItem, useItem, tripCost, packagingOf, starMult, buyMany, sellMany, cartTotal, spawnCustomer, priceOf, specialList, SKILL, skillInfo, skillLevel, menuRecipes, WHO_LOOKS, CAST, DAILY_RATE, dailyInterest, repayCost, interestAtRent, SPECIAL_BONUS, orderCost, orderPay, composition, PRICE_TIERS, MIN_STEMS, MAX_STEMS, CITIES, weeklyEarning, avgDailyEarning, monthDaysLeft, TRIP, HAPPY_PER_STAR, LOOKS, MINI_QUESTS, tripList, startTrip, returnTrip, nextWholesaleDay, baseCustomers,
+  weekDaysLeft, expectedCustomers, DAY_MAX_CUSTOMERS, adBigOrderBias, ITEMS, giveItem, useItem, tripCost, hasMileage, packagingOf, starMult, buyMany, sellMany, cartTotal, spawnCustomer, priceOf, specialList, SKILL, skillInfo, skillLevel, menuRecipes, WHO_LOOKS, CAST, DAILY_RATE, dailyInterest, repayCost, interestAtRent, SPECIAL_BONUS, orderCost, orderPay, composition, PRICE_TIERS, MIN_STEMS, MAX_STEMS, CITIES, weeklyEarning, avgDailyEarning, monthDaysLeft, TRIP, HAPPY_PER_STAR, LOOKS, MINI_QUESTS, tripList, startTrip, returnTrip, nextWholesaleDay, baseCustomers,
 };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(this);
@@ -2122,7 +2125,7 @@ function homeScreen() {
     text('해외 미션', 167, 68, 6.4, INK, { bold: true });
     img('flower_eucalyptus_32', 166, 78, 24, 24);
     text('도쿄 꽃시장 다녀오기', 194, 80, 6, INK, { bold: true });
-    text(`비용 ${C.won(C.tripCost(s))}${t.mileage ? ' (마일리지)' : ''} · 1일`, 194, 89, 5.2, t.mileage ? '#5f7d52' : QUIET, { max: 118 });
+    text(`비용 ${C.won(C.tripCost(s))}${C.hasMileage(s) ? ' (마일리지)' : ''} · 1일`, 194, 89, 5.2, C.hasMileage(s) ? '#5f7d52' : QUIET, { max: 118 });
     text(`유칼립투스 ${C.TRIP.need}단 구하기 · 꼭 성공해야 해요`, 167, 106, 5.2, WARN);
     text(`다녀오는 1일, 평균 벌이 약 ${C.won(C.avgDailyEarning(s))} 자동 적용`, 167, 114, 5.2, QUIET, { max: 145 });
     btn(167, 125, 145, 20, '✈ 도쿄로 출발', () => { const r = C.startTrip(s); if (!r.ok) say(r.why); else { screen = 'stall'; craft = false; } save(); }, { primary: true, bold: true, size: 6.4 });
@@ -2691,7 +2694,7 @@ function mapScreen() {
     if (c.id === 'seoul') { text('내 꽃집이 있는 곳', 89, 149, 5, QUIET); text(`별 ${s.stars} · 꽃다발 ${s.stats.bouquets}개 판매`, 89, 157, 5, QUIET); }
     else if (c.id === 'tokyo') {
       text(`이동 ${c.days}일 · 그동안 할머니가 가게를 봐 줘요`, 89, 147, 5.2, INK, { max: 120 });
-      if (t && t.state === 'open') { text(`비용 ${C.won(C.tripCost(s))} · 그동안 수입 약 ${C.won(C.avgDailyEarning(s) * c.days)}`, 89, 153.5, 5.2, QUIET, { max: 120 }); btn(150, 162.5, 58, 13, '✈ 출발', () => { const r = C.startTrip(s); if (!r.ok) say(r.why); else screen = 'stall'; save(); }, { primary: true, bold: true, size: 6 }); }
+      if (t && t.state === 'open') { text(`비용 ${C.won(C.tripCost(s))}${C.hasMileage(s) ? '(마일리지)' : ''} · 그동안 수입 약 ${C.won(C.avgDailyEarning(s) * c.days)}`, 89, 153.5, 5.2, QUIET, { max: 120 }); btn(150, 162.5, 58, 13, '✈ 출발', () => { const r = C.startTrip(s); if (!r.ok) say(r.why); else screen = 'stall'; save(); }, { primary: true, bold: true, size: 6 }); }
       else if (t && t.state === 'done') text('출장 완료 · LV.3에서 다시 방문해요', 89, 156, 4.8, QUIET);
     } else {
       text(`이동 시 경과 시간: ${c.days}일 · LV.${c.lv}`, 89, 147, 5.2, INK, { max: 120 });
@@ -2899,7 +2902,7 @@ function bagModal() { // 손님 선물 가방: 미션 때 꺼내 쓴다
       const idx = (s.missions || []).findIndex(m => m.n < m.goal);
       if (idx < 0 || s.phase !== 'shop') why = '남은 미션 없음'; else { target = idx; label = '미션 하나 완료'; }
     } else if (k === 'mileage') {
-      if (!s.trip || s.trip.state !== 'open') why = '해외 미션 때'; else if (s.trip.mileage) why = '이미 적용'; else label = '도쿄 출장에';
+      if (!s.trip || s.trip.state !== 'open') why = '해외 미션 때'; else why = '출발할 때 저절로';
     } else if (k === 'tonic') {
       if (!C.FLOWER_ORDER.some(f => C.stems(s, f) > 0)) why = '재고가 없어요'; else label = '재고 전체 +2일';
     }

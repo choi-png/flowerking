@@ -159,10 +159,14 @@ const CAST = {
   sw1: { name: '일러스트레이터', ch: 1 }, sw3: { name: '영어 선생님', ch: 1 }, sm1: { name: '세무사', ch: 1   }, sm3: { name: '사진작가', ch: 1 },
 };
 const MINI_QUESTS = [
-  { day: 8,  id: 'grandpa', who: '단골 할아버지', look: 'cust6', recipe: 'tulipful', size: 15, qty: 1, payRate: 1.0, pose: '장미', text: '할멈 생일이라네. 젊을 때 처음 준 꽃이 튤립이었지. 열다섯 송이, 튤립으로 가득… 연금이 넉넉지 않아 꽃값만 겨우 챙겨 왔네.', reward: { happy: 3, item: 'tonic' } },
-  { day: 14, id: 'kid',     who: '동네 초등학생', look: 'cust7', recipe: 'handful', size: 2, qty: 1, pay: 2000, pose: '동전', text: '엄마가 안개꽃을 제일 좋아해요! 용돈 2천 원 모아서 왔어요. 이걸로 살 수 있어요?', reward: { happy: 3, item: 'note' } },
-  { day: 25, id: 'couple',  who: '신혼부부',      look: 'cust3', recipe: 'carbask', alt: 'thanks', size: 12, qty: 2, payRate: 0.9, pose: '인사', text: '양가 부모님께 드릴 꽃이에요. 카네이션만 가득 담아서 두 개요. 결혼 준비로 돈이 다 떨어져서… 조금만 깎아 주실 수 있을까요?', reward: { happy: 3, item: 'ribbon' } },
-  { day: 32, id: 'student', who: '대학생',        look: 'cust2', recipe: 'rainbow', alt: 'cheer', size: 15, qty: 1, payRate: 1.0, pose: '손인사', text: '친구가 드디어 합격했어요! 가게에 있는 꽃을 전부 섞어서 무지개처럼요. 아르바이트비를 탈탈 털어 왔어요.', reward: { happy: 3, item: 'cookie' } },
+  { day: 8,  id: 'grandpa', who: '단골 할아버지', look: 'cust6', recipe: 'tulipful', size: 15, qty: 1, payRate: 1.0, pose: '장미', text: '할멈 생일이라네. 젊을 때 처음 준 꽃이 튤립이었지. 열다섯 송이, 튤립으로 가득… 연금이 넉넉지 않아 꽃값만 겨우 챙겨 왔네.', reward: { happy: 3, item: 'tonic' },
+    yes: '네, 정성껏 만들어 드릴게요!', no: '죄송해요, 이번엔 어려울 것 같아요.', bye: '괜찮네, 괜찮아. 바쁜 사람을 붙잡았구먼. 할멈한테는 노래나 한 곡 불러 줘야겠네.' },
+  { day: 14, id: 'kid',     who: '동네 초등학생', look: 'cust7', recipe: 'handful', size: 2, qty: 1, pay: 2000, pose: '동전', text: '엄마가 안개꽃을 제일 좋아해요! 용돈 2천 원 모아서 왔어요. 이걸로 살 수 있어요?', reward: { happy: 3, item: 'note' },
+    yes: '응, 예쁘게 만들어 줄게!', no: '미안해, 이번엔 어려울 것 같아.', bye: '괜찮아요! 그럼 안개꽃을 그려서 드릴래요. 저 그림 잘 그려요.' },
+  { day: 25, id: 'couple',  who: '신혼부부',      look: 'cust3', recipe: 'carbask', alt: 'thanks', size: 12, qty: 2, payRate: 0.9, pose: '인사', text: '양가 부모님께 드릴 꽃이에요. 카네이션만 가득 담아서 두 개요. 결혼 준비로 돈이 다 떨어져서… 조금만 깎아 주실 수 있을까요?', reward: { happy: 3, item: 'ribbon' },
+    yes: '네, 두 개 다 가득 담아 드릴게요!', no: '죄송해요, 이번엔 어려울 것 같아요.', bye: '아니에요, 저희가 무리한 부탁을 드렸죠. 들어 주셔서 고마워요. 다음에 구경하러 올게요!' },
+  { day: 32, id: 'student', who: '대학생',        look: 'cust2', recipe: 'rainbow', alt: 'cheer', size: 15, qty: 1, payRate: 1.0, pose: '손인사', text: '친구가 드디어 합격했어요! 가게에 있는 꽃을 전부 섞어서 무지개처럼요. 아르바이트비를 탈탈 털어 왔어요.', reward: { happy: 3, item: 'cookie' },
+    yes: '네, 무지개처럼 만들어 드릴게요!', no: '죄송해요, 이번엔 어려울 것 같아요.', bye: '아, 괜찮아요! 갑자기 부탁드렸죠. 케이크 하나 사 들고 가 볼게요.' },
 ];
 const WEEK_DAYS = 7;
 const MISSION_POOL = [
@@ -368,7 +372,7 @@ function spawnCustomer(s, opts) {
   const pool = s.phase === 'shop' ? WALK_IN_SHOP : WALK_IN, okWho = pool.filter(w => (WHO_LOOKS[w] || LOOKS).some(free));
   const who = opts.who || pick(s, okWho.length ? okWho : pool), okLook = (WHO_LOOKS[who] || LOOKS).filter(free);
   const c = { id: s.nextId++, recipe, size, qty, who, arriveT: s.t, arrive: now(s), leaveAt: opts.leaveT === 9 || opts.story ? 1e9 : (s.phase === 'prologue' ? Math.min(now(s) + patienceDays(s), s.day + 0.95) : now(s) + patienceDays(s)), quest: opts.quest || null, story: !!opts.story, look: opts.look || pick(s, okLook.length ? okLook : (WHO_LOOKS[who] || LOOKS)), mini: opts.mini || null };
-  s.customers.push(c);
+  s.customers.push(c); giveVisitor(s, c);
   if (!s.flags.firstShopCustomer && s.phase === 'shop' && s.flags.wholesaleBought) {
     s.flags.firstShopCustomer = true; unlockFlower(s, 'carnation');
   }
@@ -693,7 +697,7 @@ function addVisits(s, lam, from, to) {
 }
 const DAY_SOFT_CAP = 5, DAY_MIN_CUSTOMERS = 1, DAY_MAX_CUSTOMERS = DAY_SOFT_CAP;
 function baseCustomers(s) { return 1 + 0.4 * s.stars + (hasShopItem(s, 'sign') ? SIGN_CUSTOMERS : 0); }
-function expectedCustomers(s) { const t = baseCustomers(s) + adRateToday(s); return (t > DAY_SOFT_CAP ? DAY_SOFT_CAP + (t - DAY_SOFT_CAP) * 0.5 : t) * CUSTOMER_SCALE; }
+function expectedCustomers(s) { const t = baseCustomers(s) + adRateToday(s); return (t > DAY_SOFT_CAP ? DAY_SOFT_CAP + (t - DAY_SOFT_CAP) * 0.5 : t) * CUSTOMER_SCALE + giveCustomers(s); }
 function expectedWeekCustomers(s) { return expectedCustomers(s) * 7; }
 function adBigOrderBias(s) { return Math.min(0.2, adRateToday(s) * 0.07); }
 function monthStart(day) { return day - dateOf(day).d + 1; }
@@ -803,17 +807,31 @@ function bondWatcher(s, q) {
   const b = BOND.cafe, w = spawnCustomer(s, { who: b.who, look: b.look, leaveT: 9, recipe: 'basic', size: 3, qty: 1 });
   w.waitMini = q.id;
 }
-function startMini(s, q) {
-  if (s.quests[q.id]) return; s.quests[q.id] = 'open';
+function miniOffer(s, q) {
   const okR = r => r && (s.recipes.includes(r) || RECIPES[r].questOnly || (RECIPES[r].special && specialList(s).includes(r)));
-  const recipe = okR(q.recipe) ? q.recipe : okR(q.alt) ? q.alt : 'basic';
+  const recipe = okR(q.recipe) ? q.recipe : okR(q.alt) ? q.alt : 'basic', cost = orderCost(s, { recipe, size: q.size, qty: q.qty });
+  return { recipe, cost, pay: q.pay != null ? q.pay : Math.floor(cost * q.payRate / 100) * 100 };
+}
+function startMini(s, q) {
+  if (s.quests[q.id]) return; s.quests[q.id] = 'asked';
+  const { recipe, cost, pay } = miniOffer(s, q), gain = pay - cost, first = !MINI_QUESTS.some(x => s.quests[x.id] === 'open' || s.quests[x.id] === 'done');
+  pushStory(s, [{ chars: [q.look, 'hero'], who: 'cust', name: q.who, text: q.text, pose: q.pose ? { [q.look]: q.pose } : undefined },
+    { who: 'tip', row: true, name: `작은 의뢰 · ${RECIPES[recipe].name} ${q.size}송이${q.qty > 1 ? ` ${q.qty}개` : ''}`,
+      text: `손님 예산은 ${won(pay)}, 원가는 ${won(cost)}이에요 (${gain < 0 ? '손해 ' + won(-gain) : '이익 거의 없음'}). 들어주면 별 칸 ${q.reward.happy}칸이 더 차고 선물을 받아요. 거절하면 별 칸과 선물은 지나가지만, 별이 깎이지는 않아요.`,
+      choices: [
+        { t: q.yes, then: [{ act: 'miniYes', id: q.id, recipe, pay }, ...(first ? [{ chars: [], who: 'tip', text: '의뢰 손님은 떠나지 않고 기다려 줘요. 급한 손님부터 맞아도 괜찮아요.' }] : [])] },
+        { t: q.no, then: [{ who: 'cust', name: q.who, text: q.bye }, { act: 'miniNo', id: q.id }] },
+      ] }]);
+}
+function takeMini(s, { id, recipe, pay }) {
+  const q = MINI_QUESTS.find(x => x.id === id); if (!q || s.quests[id] !== 'asked') return; s.quests[id] = 'open';
   spawnCustomer(s, { recipe, size: q.size, qty: q.qty, who: q.who, look: q.look, story: true, leaveT: 9, quest: 'mini', mini: q.id });
   bondWatcher(s, q);
-  const c = s.customers.find(x => x.mini === q.id), cost = c ? orderCost(s, c) : 0;
-  if (c) c.pay = q.pay != null ? q.pay : Math.floor(cost * q.payRate / 100) * 100;
-  const gain = c ? c.pay - cost : 0;
-  pushStory(s, [{ chars: [q.look], who: 'cust', name: q.who, text: q.text, pose: q.pose ? { [q.look]: q.pose } : undefined },
-    { who: 'tip', text: `작은 의뢰 — ${q.who}: ${RECIPES[recipe].name} ${q.size}송이 ×${q.qty}. 손님 예산 ${won(c ? c.pay : 0)} (원가 ${won(cost)}, ${gain < 0 ? '손해 ' + won(-gain) : '이익 거의 없음'}). 대신 별 칸이 ${q.reward.happy}칸 더 차고 선물을 받아요. 의뢰 손님은 떠나지 않고 기다려 줘요.` }]);
+  const c = s.customers.find(x => x.mini === q.id); if (c) c.pay = pay;
+}
+function skipMini(s, id) {
+  const q = MINI_QUESTS.find(x => x.id === id); if (!q || s.quests[id] !== 'asked') return; s.quests[id] = 'declined';
+  note(s, `${q.who}의 의뢰를 정중히 거절했어요. 별은 그대로예요.`); toast(s, '의뢰를 거절했어요 · 별은 그대로예요');
 }
 function finishMini(s, id, ribbon) {
   const q = MINI_QUESTS.find(x => x.id === id); if (!q) return; s.quests[id] = 'done';
@@ -937,8 +955,60 @@ function smallTalk(s) {
 function choose(s, i) {
   const l = currentLine(s); if (!l || !l.choices || l.picked != null) return false;
   const c = l.choices[i] || l.choices[0]; l.picked = l.choices.indexOf(c);
-  s.script.splice(s.scriptPos + 1, 0, talkMe(c.t), ...copyLines(c.then));
+  s.script.splice(s.scriptPos + 1, 0, ...(c.say === null ? [] : [talkMe(c.t)]), ...copyLines(c.then));
   return advance(s);
+}
+const GIVE = { min: 20, max: 30, days: 7, extra: 2, wait: 14, later: 7 };
+const GIVE_SCENES = [
+  [['cust1', '퇴근길 직장인', '정말 그냥 주시는 거예요? 고맙습니다!'], ['cust6', '이웃 할아버지', '허허, 할멈 갖다줘야겠구먼.']],
+  [['cust', '동네 주민', '식탁에 꽂아 둬야겠어요.'], ['cust4', '옆집 아주머니', '버스 정류장에 가 봐요. 다들 꽃 한 송이씩 들고 있어!', '수다']],
+];
+const GIVE_VISITORS = ['동네 주민', '퇴근길 직장인', '동네 청년', '택배 기사님'];
+function giveBatches(s) {
+  return FLOWER_ORDER.flatMap(f => s.stock[f].filter(b => b.n > 0 && batchDays(s, b) <= SOON_DAYS).map(b => ({ f, b }))).sort((x, y) => batchDays(s, x.b) - batchDays(s, y.b));
+}
+function givePlan(s) {
+  let left = GIVE.max, soon = 0, value = 0;
+  for (const { f, b } of giveBatches(s)) { const k = Math.min(left, b.n); soon += b.n; left -= k; value += k * bunchPrice(s, f, 1) / STEMS_PER_BUNCH; }
+  return { soon, n: GIVE.max - left, value: Math.round(value / 1000) * 1000 };
+}
+function askGiveaway(s) {
+  const g = s.giveaway || (s.giveaway = { count: 0 });
+  if (s.phase !== 'shop' || !s.flags.tutorialDone || s.t < 0.88 || s.day < (g.next || 0) || s.day > TRIAL_END_DAY - 4) return false;
+  if ([0, 6].includes(weekdayOf(s.day)) || isHoliday(s) || s.flags.storyDay === s.day) return false;
+  if (s.customers.length || s.popups.length || currentLine(s) || (s.trip && s.trip.state === 'tokyo')) return false;
+  if (s.t < 1 && s.visits.some((v, i) => !s.visitDone[i])) return false;
+  const { soon, n, value } = givePlan(s);
+  if (soon < GIVE.min) return false;
+  pushStory(s, [{ chars: ['hero'], who: 'tip', row: true, name: '남은 꽃 나눠 드리기',
+    text: `일주일 안에 시들 꽃이 ${soon}송이 있어요. 가게 앞을 지나는 분들께 ${n < soon ? `${n}송이를 ` : ''}한 송이씩 나눠 드릴까요? 꽃시장 값으로 약 ${won(value)}어치예요.`,
+    choices: [{ t: '나눠 드리기', say: null, then: [{ act: 'giveYes' }] }, { t: '오늘은 그냥 두기', say: null, then: [{ act: 'giveNo' }] }] }]);
+  return true;
+}
+function giveAway(s) {
+  const g = s.giveaway; let left = GIVE.max;
+  for (const { b } of giveBatches(s)) { const k = Math.min(left, b.n); b.n -= k; left -= k; if (!left) break; }
+  FLOWER_ORDER.forEach(f => { s.stock[f] = s.stock[f].filter(b => b.n > 0); s.bench[f] = Math.min(s.bench[f] || 0, stems(s, f)); });
+  const n = GIVE.max - left, scene = GIVE_SCENES[g.count % GIVE_SCENES.length];
+  Object.assign(g, { count: g.count + 1, last: s.day, next: s.day + GIVE.wait, thanks: true });
+  s.stats.given = (s.stats.given || 0) + n;
+  note(s, `남은 꽃 ${n}송이를 지나가는 분들께 나눠 드렸어요.`);
+  s.script.splice(s.scriptPos, 0,
+    { chars: ['hero'], who: 'narr', text: '꽃 양동이를 문 앞에 내놓고, 지나가는 분들께 한 송이씩 건넸다.' },
+    ...scene.map(([look, name, text, pose]) => ({ chars: ['hero', look], who: 'cust', name, text, pose: { hero: '인사', ...(pose ? { [look]: pose } : {}) } })),
+    { chars: ['hero'], who: 'tip', text: `꽃 ${n}송이를 나눠 드렸어요. 일주일 동안 손님이 조금 더 찾아와요.` });
+}
+function giveCustomers(s) {
+  const last = s.giveaway && s.giveaway.last;
+  return last != null && s.day > last && s.day <= last + GIVE.days ? GIVE.extra / GIVE.days : 0;
+}
+function giveVisitor(s, c) {
+  const g = s.giveaway;
+  if (!g || !g.thanks || c.story || s.day <= g.last || !GIVE_VISITORS.includes(c.who)) return;
+  if (s.day > g.last + GIVE.days) { g.thanks = false; return; }
+  if (currentLine(s) || s.flags.storyDay === s.day) return;
+  g.thanks = false;
+  pushStory(s, [{ chars: ['hero', c.look], who: 'cust', name: c.who, text: '지난번에 꽃 한 송이 주셨죠? 오늘은 사러 왔어요.' }, talkMe('어서 오세요! 다시 와 주셨네요.', '인사')]);
 }
 const BOOK_INCOME = [['bouquet', '꽃다발 값', d => d('revenue') - d('tips') - d('awayEarn')], ['tips', '팁', d => d('tips')], ['away', '가게를 비운 동안', d => d('awayEarn')]];
 const BOOK_COSTS = [['flower', '꽃값', d => d('flowerSpent')], ['pack', '포장', d => d('packaging')], ['ad', '광고', d => d('adSpent')], ['shop', '가게 꾸미기', d => d('shopSpent')], ['rent', '월세', d => d('rentPaid')], ['interest', '대출 이자', d => d('interest')]];
@@ -1162,6 +1232,7 @@ function tick(s, dt) {
   if (cafeCoffeeReady(s)) { cafeCoffee(s); return; }
   if (revealOnTime(s)) return;
   if (smallTalk(s)) return;
+  if (askGiveaway(s)) return;
   if (s.t >= 1) endDay(s);
 }
 function endDay(s) {
@@ -1299,6 +1370,10 @@ function runActs(s) {
       planDay(s); s.visits = []; s.visitDone = [];
       s.scriptPos++; continue;
     }
+    if (l.act === 'miniYes') { s.scriptPos++; takeMini(s, l); continue; }
+    if (l.act === 'miniNo') { s.scriptPos++; skipMini(s, l.id); continue; }
+    if (l.act === 'giveYes') { s.scriptPos++; giveAway(s); continue; }
+    if (l.act === 'giveNo') { s.scriptPos++; s.giveaway.next = s.day + GIVE.later; continue; }
     if (l.act === 'clue') { s.clues = 1; s.scriptPos++; continue; }
     if (l.act === 'done') { s.scriptPos++; s.flags.tutorialDone = true; if (s.phase === 'shop' && s.day === SHOP_OPEN_DAY) { s.visits = [Math.max(s.t, 0.3), 0.62]; s.visitDone = [false, false]; } continue; }
     return;
@@ -1346,7 +1421,9 @@ function blockingLine(s) { const l = currentLine(s); return l && !(l.until && !l
 function endDayNow(s) {
   if (s.customers.length) return { ok: false, why: '기다리는 손님이 있어요' };
   if (s.phase !== 'shop' || !s.flags.tutorialDone) return { ok: false, why: '지금은 마감할 수 없어요' };
-  s.t = 1; endDay(s); return { ok: true };
+  s.t = 1; s.visitDone = s.visits.map(() => true);
+  if (!askGiveaway(s)) endDay(s);
+  return { ok: true };
 }
 function bench(s, f, d) {
   if (!s.unlocked.includes(f)) return;
@@ -1402,7 +1479,7 @@ const API = {
   deliver, turnAway, bench, fillBench, benchMatches, recipeNeeds, canMake, stems, freeStems, daysLeft, bunchPrice,
   onlineToday, endDayNow, resolveAd, closePopup, dateOf, fmtDate, seasonOf, won, adRateToday,
   weekDaysLeft, expectedCustomers, DAY_MAX_CUSTOMERS, adBigOrderBias, ITEMS, giveItem, useItem, tripCost, hasMileage, packagingOf, starMult, buyMany, sellMany, cartTotal, spawnCustomer, priceOf, specialList, SKILL, skillInfo, skillLevel, menuRecipes, WHO_LOOKS, CAST, DAILY_RATE, dailyInterest, repayCost, interestAtRent, SPECIAL_BONUS, orderCost, orderPay, composition, PRICE_TIERS, MIN_STEMS, MAX_STEMS, CITIES, weeklyEarning, avgDailyEarning, monthDaysLeft, TRIP, HAPPY_PER_STAR, LOOKS, MINI_QUESTS, tripList, startTrip, returnTrip, nextWholesaleDay, baseCustomers,
-  roseNeed, tokyoBudget, orderCheck, resting, choose, SUNDAY_TALK, SUNDAY_SOLO, SMALL_TALK,
+  roseNeed, tokyoBudget, orderCheck, resting, choose, GIVE, givePlan, SUNDAY_TALK, SUNDAY_SOLO, SMALL_TALK,
   SHOP_NAME_MAX, SHOP_NAME_DEFAULT, shopName, setShopName, cleanShopName, fillName,
 };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
@@ -1622,7 +1699,7 @@ const BG_PAD = { bg2d_shop: 193, bg2d_stall: 193, bg2d_ota: 193 };
 const NAME = { granny: '할머니', hero: '나', cust: '손님', whole: '도매상 박 사장', narr: '', tip: '도움말' };
 let s = null;
 let mapSel = null, mapCountry = null, mapEU = false, mapEUAt = -1e9;
-function inTokyo() { return s && s.trip && s.trip.state === 'tokyo'; }
+function inTokyo() { return !!(s && s.trip && s.trip.state === 'tokyo' && !s.script.some((l, i) => i > s.scriptPos && l.place === 'tokyo')); }
 let screen = 'title';
 let modal = null;
 let craft = false, selId = null, craftSel = null;
@@ -2014,6 +2091,7 @@ window.addEventListener('keydown', e => {
   if (albumPage >= 0) { if (e.key === 'Escape') albumPage = -1; return; }
   if (askRestart || askSettings) { if (e.key === 'Escape') { askRestart = askSettings = privacyOpen = false; } return; }
   if (!s || screen === 'title') { if (e.key === 'Enter' || e.key === ' ') { const r = regions.find(q => q.id === 'title_start' && q.fn); if (r) r.fn(); } return; }
+  if (flight) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipFlight(); e.preventDefault(); return; }
   if (e.key === 'Escape') { if (modal && !(modal.src === 'tokyo' && false)) modal = null; else if (craft) { craft = false; clearBench(); } else if (screen === 'map') screen = 'home'; e.preventDefault(); return; }
   if (line()?.choices && !modal && !s.popups.length && /^[1-9]$/.test(e.key) && line().choices[e.key - 1]) { pickReply(e.key - 1); e.preventDefault(); return; }
   if (/^[pPㅔ]$/.test(e.key) && !fakeAd) { if (modal?.type === 'pause') modal = null; else if (canPause() && !modal && !line() && !s.popups.length && !C.resting(s) && screen !== 'map') pauseGame(); return; }
@@ -3360,6 +3438,7 @@ function bookModal(p) {
 }
 function pickReply(i) { if (C.choose(s, i)) { sfx('tap'); save(); } }
 function replyButtons(l, x0) {
+  if (l.row) return l.choices.forEach((c, i) => btn(12 + i * 150.5, 151, 145.5, 21, C.fillName(s, c.t), () => pickReply(i), { size: 7, bold: true, id: 'reply_' + i }));
   const n = l.choices.length, h = n > 2 ? 13.5 : 20, y0 = 130.5;
   l.choices.forEach((c, i) => btn(x0, y0 + i * (h + (n > 2 ? 2 : 3.5)), 310 - x0, h, C.fillName(s, c.t), () => pickReply(i), { size: 7.2, bold: true, id: 'reply_' + i }));
 }
@@ -3603,12 +3682,78 @@ function dialog() {
     smooth(() => { ctx.beginPath(); ctx.rect(8, 114, 52, 52); ctx.clip(); img('c2d_' + lookKey(face) + '_bust', 8, 114, 52, 52); });
   }
   const x0 = CHAR[face] ? 67 : 12;
+  if (l.row) {
+    text(l.name, x0, 109.8, 7.4, '#9a6a6a', { bold: true, max: 296, fit: true });
+    dialogLines(C.fillName(s, l.text), 296, 7, false, 3).slice(0, 3).forEach((ln, i) => text(ln, x0, 121 + i * 9.3, 7, INK, { max: 296, fit: true }));
+    return replyButtons(l, x0);
+  }
   if (l.name || NAME[who]) text(l.name || NAME[who], x0, 110, 7, who === 'tip' ? '#9a6a6a' : '#7a5f4a', { bold: true });
   dialogLines(C.fillName(s, l.text), 314 - x0 - 16, 7.4, who !== 'narr', 6).slice(0, 6).forEach((ln, i) => text(ln, x0, 120.5 + i * 9.2, 7.4, who === 'narr' ? '#5a5054' : INK, { bold: who !== 'narr' }));
   if (l.choices) return replyButtons(l, x0);
   const a = 0.5 + 0.5 * Math.sin(tNow / 200);
   text('▼', 308, 168, 6, `rgba(130,118,110,${0.4 + 0.6 * a})`, { align: 'right' });
   pointerAt();
+}
+const FLY = { lead: 450, card: 950, end: 1700, guard: 400 };
+let flight = null, flySeen = {};
+function flightWatch() {
+  const away = inTokyo();
+  if (flySeen.s !== s) { flight = null; flySeen = { s, away }; }
+  if (away !== flySeen.away) {
+    flySeen.away = away;
+    flight = s.phase === 'shop' ? flightCards(away) : null;
+  }
+  if (flight && tNow - flight.at > flight.dur) flight = null;
+  return !!flight;
+}
+function flightCards(out) {
+  const t = s.trip, days = t.days || 1, w = C.weeklyEarning(s), earn = (t.avg || 0) * days, span = days === 1 ? '하룻밤' : `${days}일`;
+  const cards = out ? [
+    { icon: iconTorii, title: '도쿄 출장', big: `${span} 일정`, note: `${C.fmtDate(s.day + days)} 귀국` },
+    { icon: iconShop, title: C.shopName(s), big: w.days ? C.won(w.perWeek) : '아직 매출 없음', note: w.days ? '일주일 매출 · 할머니가 봐요' : '할머니가 봐 주세요' },
+  ] : [
+    { icon: iconTorii, title: '도쿄 출장', big: `${span} 만에 귀국`, note: `${C.fmtDate(s.day)} · 유칼립투스 ${t.euc || 0}단` },
+    { icon: iconShop, title: C.shopName(s), big: earn > 0 ? '+' + C.won(earn) : '수입 없음', note: earn > 0 ? `${span} 수입 · 할머니` : '아직 평균 벌이가 없어요' },
+  ];
+  return { home: !out, from: out ? s.day : s.day - days, cards, at: tNow, dur: FLY.lead + FLY.card * (cards.length - 1) + FLY.end };
+}
+function skipFlight() { if (flight && tNow - flight.at > FLY.guard) flight = null; }
+function flightScreen() {
+  const f = flight, el = tNow - f.at, city = id => C.CITIES.find(c => c.id === id), A = city('seoul'), B = city('tokyo');
+  const v = { z: 9, cx: (A.x + B.x) / 2, cy: (A.y + B.y) / 2 - 2 };
+  drawWorld(v);
+  const a = mapPt(v, A.x, A.y), b = mapPt(v, B.x, B.y), m = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 36], [p0, p1] = f.home ? [b, a] : [a, b];
+  const at = u => [0, 1].map(i => (1 - u) * (1 - u) * p0[i] + 2 * u * (1 - u) * m[i] + u * u * p1[i]);
+  const raw = Math.min(1, Math.max(0, (el - 200) / (f.dur - 900))), u = raw * raw * (3 - 2 * raw);
+  const path = (from, to) => { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const q = at(from + (to - from) * i / 40); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.stroke(); };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 1.1;
+  ctx.strokeStyle = 'rgba(160,106,106,0.55)'; ctx.setLineDash([2.4, 2.6]); path(0, 1); ctx.setLineDash([]);
+  if (u > 0) { ctx.strokeStyle = '#b4646c'; ctx.lineWidth = 1.5; path(0, u); }
+  ctx.restore();
+  iconShop(a[0], a[1], 1.3); iconTorii(b[0], b[1], 1.3);
+  const label = (nm, x, y, end) => { const w = tw(nm, 6.4, true) + 8; rrect(x - w / 2, y + 4, w, 9.4, 4.7, 'rgba(246,243,236,0.96)', end ? ACCENT : LINE, 0.6, true); text(nm, x, y + 8.8, 6.4, INK, { bold: true, align: 'center', base: 'middle' }); };
+  label('서울', a[0], a[1], f.home); label('도쿄', b[0], b[1], !f.home);
+  const p = at(u), q = at(Math.min(1, u + 0.01)), o = at(Math.max(0, u - 0.01)), dir = Math.atan2(q[1] - o[1], q[0] - o[0]);
+  ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#3e363a'; ctx.beginPath(); ctx.ellipse(p[0] + 1.5, p[1] + 5, 5.5, 2, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(dir + Math.PI / 4); drawIcon('✈', -8, -8, 16); ctx.restore();
+  rect(-EXT, 0, W + EXT * 2, 13, PAPER); rect(-EXT, 13, W + EXT * 2, 0.7, LINE);
+  text(f.home ? '도쿄 → 서울' : '서울 → 도쿄', 6, 3.2, 6.6, INK, { bold: true });
+  text(f.home ? `${C.fmtDate(u < 0.5 ? f.from : s.day)} 돌아오는 길` : `${C.fmtDate(f.from)} 출발`, 314, 3.2, 6.6, '#9a6a6a', { bold: true, align: 'right' });
+  rect(-EXT, 132, W + EXT * 2, 48 + EXTB, '#3e363a');
+  const n = f.cards.length, w = 124, gap = 6, x0 = (W - n * w - (n - 1) * gap) / 2;
+  f.cards.forEach((c, i) => {
+    const k = Math.min(1, Math.max(0, (el - FLY.lead - i * FLY.card) / 260)); if (!k) return;
+    const x = x0 + i * (w + gap), y = 136 + (1 - k) * (1 - k) * 12;
+    ctx.save(); ctx.globalAlpha = k;
+    rrect(x, y, w, 39, 3, PAPER, LINE, 0.6);
+    c.icon(x + 15, y + 26, 1.25);
+    text(c.title, x + 30, y + 4.5, 6.4, '#9a6a6a', { bold: true, max: 90, fit: true });
+    text(c.big, x + 30, y + 14, 8, INK, { bold: true, max: 90, fit: true });
+    text(c.note, x + 30, y + 27, 6.4, QUIET, { max: 90, fit: true });
+    ctx.restore();
+  });
+  regions = [{ x: -EXT, y: -EXTT, w: W + EXT * 2, h: H + EXTT + EXTB, id: 'flight_skip', fn: skipFlight }];
+  btn(262, 17, 54, 14, '건너뛰기 ▶', skipFlight, { size: 6.4, fill: PAPER, id: 'flight_skip_btn' });
 }
 const ALBUM_KEY = SAVE_KEY + '_album';
 let albumError = false, albumPage = -1, letterPage = 0;
@@ -3667,34 +3812,14 @@ function openingScene() {
     smooth(() => img('c2d_hero_full',228-w/2,174-h,w,h));
   }
 }
-const shopSign = new Path2D([
-  'M144 89 Q155 90 165 89 L169 87 Q172 85 179 91 L176 103 Q170 121 163 122 Q158 121 158 119 Q161 109 162 98 Q155 98 151 100 L142 92 Q143 89 144 89Z',
-  'M183 89 Q181 89 181 92 L190 100 Q195 97 200 97 L198 118 Q198 120 203 121 C210 119 214 103 216 92 Q217 90 209 86 Q207 85 202 89 Q191 90 183 89Z',
-  'M170 108 Q180 107 188 110 Q190 111 189 115 L189 125 L202 125 Q210 125 212 122 Q219 122 225 125 Q230 129 226 134 Q198 132 162 134 L147 136 L134 129 Q134 125 136 124 Q143 126 175 125 L175 115 L169 111Z',
-  'M166 137 Q179 138 192 137 Q197 137 194 146 Q184 147 172 146 L165 140 Q164 139 166 137Z',
-  'M149 149 C169 150 192 148 209 148 Q217 148 212 156 L187 156 Q190 158 189 162 L201 167 Q206 166 213 173 Q216 180 210 180 Q203 179 182 168 Q169 177 149 180 L147 177 Q169 166 175 157 Q164 157 158 159 L148 153 Q147 152 149 149Z',
-  'M232 93 Q243 95 265 93 L271 91 Q277 91 280 96 Q275 106 268 114 L275 120 Q279 119 282 125 Q289 135 281 136 Q276 135 262 121 Q248 134 230 141 L227 138 Q248 120 259 102 Q248 101 240 104 L230 96 Q230 94 232 93Z',
-  'M285 81 Q296 82 303 85 Q306 86 305 93 Q305 123 300 136 L291 135 Q290 122 290 93 L283 87Z',
-  'M249 140 Q262 140 267 142 Q269 143 267 151 L290 151 L290 145 L285 142 L287 137 Q297 137 303 140 Q305 141 304 148 L303 167 Q308 168 305 176 L266 176 L264 179 L256 179 Q253 176 253 163 L253 148 L247 145Z M267 160 L267 167 L290 167 L290 159Z',
-  'M320 108 Q320 96 332 92 C345 86 365 92 364 108 Q364 120 349 125 L349 132 Q359 131 373 128 L373 93 L365 87 L367 81 Q382 82 386 86 Q388 87 386 99 L386 113 L393 113 Q396 109 403 112 Q407 115 404 122 L385 123 Q385 135 382 144 L374 144 L372 137 Q340 141 323 145 L311 136 L312 132 Q322 134 336 133 L336 125 Q320 122 320 108Z M334 108 C334 118 351 119 351 108 C351 98 335 97 334 108Z',
-  'M338 160 C338 149 349 143 362 143 C375 143 385 149 385 161 C385 173 373 179 361 179 C349 179 338 172 338 160Z M353 160 C353 170 371 170 371 160 C370 151 353 150 353 160Z'
-].join(' '));
-function signFlower(x,y,tilt) {
-  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
-  for (const i of [3,5,1,4,2,0]) {
-    ctx.save();ctx.rotate(i*Math.PI/3);
-    const hue=ctx.createLinearGradient(0,-21,3,-3);
-    hue.addColorStop(0,['#fff9df','#ffefcd','#f5e4c2','#eee3c6','#fff2d0','#fff6d6'][i]);
-    hue.addColorStop(1,'#c4a881');ctx.fillStyle=hue;
-    ctx.beginPath();ctx.ellipse(0,-11.7,6.35,i%2?9.2:10,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  }
-  ctx.fillStyle='#f4c979';ctx.beginPath();ctx.arc(0,0,6.2,0,Math.PI*2);ctx.fill();ctx.restore();
-}
+const shopSign = new Path2D('M144 89 Q155 90 165 89 L169 87 Q172 85 179 91 L176 103 Q170 121 163 122 Q158 121 158 119 Q161 109 162 98 Q155 98 151 100 L142 92 Q143 89 144 89Z M183 89 Q181 89 181 92 L190 100 Q195 97 200 97 L198 118 Q198 120 203 121 C210 119 214 103 216 92 Q217 90 209 86 Q207 85 202 89 Q191 90 183 89Z M170 108 Q180 107 188 110 Q190 111 189 115 L189 125 L202 125 Q210 125 212 122 Q219 122 225 125 Q230 129 226 134 Q198 132 162 134 L147 136 L134 129 Q134 125 136 124 Q143 126 175 125 L175 115 L169 111Z M166 137 Q179 138 192 137 Q197 137 194 146 Q184 147 172 146 L165 140 Q164 139 166 137Z M149 149 C169 150 192 148 209 148 Q217 148 212 156 L187 156 Q190 158 189 162 L201 167 Q206 166 213 173 Q216 180 210 180 Q203 179 182 168 C169 178 155 185 138 182 Q134 181 138 179 C153 177 165 166 175 157 Q164 157 158 159 L148 153 Q147 152 149 149Z M232 93 Q243 95 265 93 L271 91 Q277 91 280 96 Q275 106 268 114 L275 120 Q279 119 282 125 Q289 135 281 136 Q276 135 262 121 Q248 134 230 141 L227 138 Q248 120 259 102 Q248 101 240 104 L230 96 Q230 94 232 93Z M285 81 Q296 82 303 85 Q306 86 305 93 Q305 123 300 136 L291 135 Q290 122 290 93 L283 87Z M249 140 Q262 140 267 142 Q269 143 267 151 L290 151 L290 145 L285 142 L287 137 Q297 137 303 140 Q305 141 304 148 L303 167 Q308 168 305 176 L266 176 L264 179 L256 179 Q253 176 253 163 L253 148 L247 145Z M267 160 L267 167 L290 167 L290 159Z M320 108 Q320 96 332 92 C345 86 365 92 364 108 Q364 120 349 125 L349 132 Q359 131 373 128 L373 93 L365 87 L367 81 Q382 82 386 86 Q388 87 386 99 L386 113 L393 113 Q396 109 403 112 Q407 115 404 122 L385 123 Q385 135 382 144 L374 144 L372 137 Q340 141 323 145 L311 136 L312 132 Q322 134 336 133 L336 125 Q320 122 320 108Z M334 108 C334 118 351 119 351 108 C351 98 335 97 334 108Z');
+const shopSignFlower = new Path2D('M361 143 Q367 140 371 147 Q379 145 381 152 Q388 155 385 163 Q386 171 378 174 Q371 178 365 175 Q358 182 351 175 Q342 177 339 169 Q332 165 337 157 Q336 149 346 147 Q351 140 361 143 Z M361 154 C355 154 351 158 351 162 C351 168 356 171 362 171 C368 171 372 167 372 162 C372 157 367 154 361 154 Z');
 function drawShopLogo(cx,top) {
-  ctx.save();ctx.translate(cx,top+12);ctx.scale(.361,.361);ctx.translate(-269,-131);
-  ctx.save();ctx.translate(.5,3);ctx.fillStyle='rgba(45,20,31,.39)';ctx.fill(shopSign);ctx.restore();
-  ctx.fillStyle='#fff2ca';ctx.fill(shopSign);
-  signFlower(102,130,.24); signFlower(430,130,-.28);
+  ctx.save();ctx.translate(cx,top+12);ctx.scale(.42,.42);ctx.translate(-271.5,-133);
+  ctx.lineJoin='round';ctx.strokeStyle='#76513c';ctx.fillStyle='#fff0d5';
+  ctx.lineWidth=1.3;ctx.stroke(shopSign);ctx.fill(shopSign);
+  ctx.fill(shopSignFlower,'evenodd');ctx.lineWidth=.85;ctx.stroke(shopSignFlower);
+  ctx.beginPath();ctx.arc(361.5,162,6,0,Math.PI*2);ctx.fillStyle='#eab85f';ctx.fill();ctx.lineWidth=.75;ctx.stroke();
   ctx.restore();
 }
 function wordmark(cx,top) {
@@ -4101,6 +4226,7 @@ function drawFrame(now) {
   else if (!agreed) welcomeScreen();
   else if (albumPage >= 0) drawAlbum();
   else if (screen === 'title' || !s) titleScreen();
+  else if (flightWatch()) flightScreen();
   else {
     if (!fakeAd && !modal && screen !== 'map' && !C.resting(s)) C.tick(s, dt);
     morningCheck(); watchCustomers();
@@ -4131,7 +4257,7 @@ function drawFrame(now) {
     text(storageError || settingsError ? '저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.' : '추억 앨범을 저장하지 못했어요. 저장 공간을 확인해 주세요.', 160, 7, 6, '#fff9f3', { align: 'center', base: 'middle', bold: true, max: 228 });
   }
   if (quietTalk() && toast && tNow < toast.until) toast.until += dt * 1000;
-  if (toast && tNow < toast.until && !storageError && !quietTalk() && !albumError && !settingsError && albumPage < 0 && !reading && screen !== 'ending') {
+  if (toast && tNow < toast.until && !storageError && !flight && !quietTalk() && !albumError && !settingsError && albumPage < 0 && !reading && screen !== 'ending') {
     window.__layer = (window.__layer || 0) + 1;
     if (screen === 'home' && !modal) {
       const lines = wrap(toast.text, 178, 6.4, true);
@@ -4156,7 +4282,7 @@ setInterval(() => {
 }, 5000);
 prepareArt(assetKeys);
 resize(); requestAnimationFrame(frame);
-window.__game = { get loading() { return {...loading}; }, wrap, dialogLines, guide: () => guideTarget(), bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, set mapEU(v) { mapEU = v; mapEUAt = -1e9; }, get mapEU() { return mapEU; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
+window.__game = { get loading() { return {...loading}; }, wrap, dialogLines, guide: () => guideTarget(), bgm: () => ({ song: bgmSong, ctx: audioCtx ? audioCtx.state : null, gain: bgmBus ? bgmBus.g.gain.value : null, actx: audioCtx }), closeModal: () => { modal = null; craft = false; }, region: id => { const r = regions.find(q => q.id === id); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null; }, view: () => ({ S, OX, OY, ROT, VW, VH }), get modal() { return modal; }, set modal(v) { modal = v; }, set craft(v) { craft = v; }, set mapSel(v) { mapSel = v; }, get mapSel() { return mapSel; }, set mapEU(v) { mapEU = v; mapEUAt = -1e9; }, get mapEU() { return mapEU; }, get mapCountry() { return mapCountry && mapCountry.name; }, get craft() { return craft; }, get fakeAd() { return !!fakeAd; }, get flight() { return flight && { home: flight.home, dur: flight.dur, cards: flight.cards.map(({ title, big, note }) => ({ title, big, note })) }; }, get s() { return s; }, set s(v) { s = v; }, get screen() { return screen; }, set screen(v) { screen = v; }, regions: () => regions, C };
 })();</script>
 <script>try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
 try { if (window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); } catch (e) {}</script>
